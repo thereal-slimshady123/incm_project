@@ -3,7 +3,7 @@ C1 (prior mechanism) analysis, Week 3: turns per-mouse fits of M1 (starting poin
 bias v_b) and M3 (dynamic bias b(t)) into the model-comparison tables, the across-mouse statistics
 and the model-vs-data Conditional Bias Function (CBF) comparison.
 
-Everything here works on plain DataFrames (the output of `fit_cohort` and §3.1 trial tables), so it
+Everything here works on plain DataFrames (the output of `fit_cohort` and Section 3.1 trial tables), so it
 is testable without running any fits.
 
 Design decisions

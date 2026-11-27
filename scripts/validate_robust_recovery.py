@@ -11,9 +11,12 @@ would the pipeline say so? It is conservative: each synthetic data set gets one 
 
     python scripts/validate_robust_recovery.py --n-jobs 38            # 10 mice x 3 generators x 3 fits = 90 fits
     python scripts/validate_robust_recovery.py --smoke                # seconds, end-to-end check
+    # round 4: the robust variant at the 5.0 s cutoff, from the round-4 fits in results/c1_5p0
+    python scripts/validate_robust_recovery.py --variant robust --rt-max 5.0 --n-jobs 38
 
 Writes results/recovery/robust_model_recovery.csv (one row per fit; resumable) and
-results/recovery/robust_model_recovery_summary.md (confusion matrix, delta-BIC under each generator).
+results/recovery/robust_model_recovery_summary.md (confusion matrix, delta-BIC under each generator); with
+--variant robust --rt-max 5.0 the files are robust_5p0_model_recovery*.
 """
 
 import argparse
@@ -35,18 +38,18 @@ MODELS = ("M1", "M2", "M3")
 KEY = ["subject_id", "true_model", "fit_model"]
 
 
-def synthetic(trials: pd.DataFrame, params: dict, model: str, seed: int) -> pd.DataFrame:
+def synthetic(trials: pd.DataFrame, params: dict, model: str, seed: int, rt_max: float = 2.5) -> pd.DataFrame:
     """One synthetic data set of the mouse's size, with the model's (inferred) prior as the fitting covariate."""
-    sim = simulate_from_fit(trials, params, model, "fixed", 2.5, n_rep=1, seed=seed, prior_col="prior_model")
+    sim = simulate_from_fit(trials, params, model, "fixed", rt_max, n_rep=1, seed=seed, prior_col="prior_model")
     return sim.assign(prior=sim["prior_model"], subject_id=str(trials["subject_id"].iloc[0]))
 
 
 def one_fit(subject: str, trials: pd.DataFrame, true_model: str, params: dict, fit_model: str, gen_seed: int,
-            fit_seed: int, overrides: dict, rescore: dict) -> dict:
-    data = synthetic(trials, params, true_model, gen_seed)
-    res = fit_mouse(data, fit_model, "fixed", 2.5, seed=fit_seed, **overrides)
+            fit_seed: int, overrides: dict, rescore: dict, rt_max: float = 2.5) -> dict:
+    data = synthetic(trials, params, true_model, gen_seed, rt_max)
+    res = fit_mouse(data, fit_model, "fixed", rt_max, seed=fit_seed, **overrides)
     cfg = {k: v for k, v in {**EMPIRICAL_FIT_DEFAULTS, **overrides}.items() if k not in ("n_sim_per_cond", "n_sim_final", "seed")}
-    sc = score_ddm(data, res["params"], model_type=fit_model, bound_type="fixed", t_max=2.5,
+    sc = score_ddm(data, res["params"], model_type=fit_model, bound_type="fixed", t_max=rt_max,
                    n_sim_per_cond=rescore["n_sim_per_cond"], seed=rescore["seed"], **cfg)
     row = {"subject_id": subject, "true_model": true_model, "fit_model": fit_model, "n_trials": len(data),
            "gen_seed": gen_seed, "fit_seed": fit_seed, "bic_fit": res["bic"], "bic": sc["bic"], "nll": sc["nll"]}
@@ -70,7 +73,7 @@ def summarize(df: pd.DataFrame, observed: pd.DataFrame = None) -> str:
              "P(recovered | true): " + ", ".join(f"{m} {r:.0%}" for m, r in zip(MODELS, rate)), "",
              "Delta BIC under each generating model (positive d_M1_M2 = M1 worse than M2):", "", stats.to_string(), ""]
     if observed is not None:
-        lines += ["Observed (real mice, robust variant): mean dBIC M1-M2 = "
+        lines += ["Observed (real mice, same variant): mean dBIC M1-M2 = "
                   f"{observed['dbic_M1_vs_M2'].mean():.1f}, M3-M2 = {observed['dbic_M3_vs_M2'].mean():.1f}", ""]
     return "\n".join(lines)
 
@@ -78,18 +81,28 @@ def summarize(df: pd.DataFrame, observed: pd.DataFrame = None) -> str:
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--n-jobs", type=int, default=-1)
-    ap.add_argument("--cohort", default=os.path.join(ROOT, "data", "processed", "cohort_rt2p5.parquet"))
+    ap.add_argument("--variant", default="robust", help="run_c1.py variant whose settings and fits are used")
+    ap.add_argument("--rt-max", type=float, default=2.5, choices=[2.5, 5.0])
+    ap.add_argument("--cohort", default=None, help="default: the cohort matching --rt-max")
     ap.add_argument("--extended", default=os.path.join(ROOT, "data", "processed", "cohort_extended.parquet"))
-    ap.add_argument("--fits", default=os.path.join(ROOT, "results", "c1", "c1_robust_best_fits.csv"))
-    ap.add_argument("--out", default=os.path.join(ROOT, "results", "recovery", "robust_model_recovery.csv"))
+    ap.add_argument("--fits", default=None, help="best fits of the variant (default: results/c1[_5p0]/c1_<variant>_best_fits.csv)")
+    ap.add_argument("--out", default=None, help="default: results/recovery/<variant>[_5p0]_model_recovery.csv")
     ap.add_argument("--seed", type=int, default=2027)
     ap.add_argument("--smoke", action="store_true", help="2 mice, tiny search, written next to --out with a _smoke suffix")
     a = ap.parse_args()
+    tag = "_5p0" if a.rt_max > 2.5 else ""
+    if a.cohort is None:
+        a.cohort = os.path.join(ROOT, "data", "processed", "cohort_rt5p0.parquet" if a.rt_max > 2.5 else "cohort_rt2p5.parquet")
+    if a.fits is None:
+        a.fits = os.path.join(ROOT, "results", f"c1{tag}", f"c1_{a.variant}_best_fits.csv")
+    if a.out is None:       # the original robust run keeps its file name
+        name = "robust_model_recovery.csv" if (a.variant == "robust" and not tag) else f"{a.variant}{tag}_model_recovery.csv"
+        a.out = os.path.join(ROOT, "results", "recovery", name)
 
-    cohort = load_cohort(a.cohort, inferred=True, extended=a.extended)
+    cohort = load_cohort(a.cohort, inferred=True, extended=a.extended, rt_max=a.rt_max)
     best = pd.read_csv(a.fits)
     best = best[(best["bound"] == "fixed") & (best["model"].isin(MODELS))]
-    overrides = variant_overrides("robust")
+    overrides = variant_overrides(a.variant, a.rt_max)
     rescore = dict(RESCORE)
     subjects = sorted(best["subject_id"].unique())
     out = a.out
@@ -115,7 +128,7 @@ def main():
             for f in MODELS:
                 fit_seed = int(rng.integers(1, 2**31 - 1))
                 if (s, g, f) not in have:
-                    tasks.append((s, trials, g, params, f, gen_seed, fit_seed, overrides, rescore))
+                    tasks.append((s, trials, g, params, f, gen_seed, fit_seed, overrides, rescore, a.rt_max))
     tasks.sort(key=lambda t: -(3.0 if t[4] == "M3" else 1.0))      # slow M3 fits first
     print(f"{len(tasks)} fits to run ({len(have)} already done) -> {out}", flush=True)
 
@@ -128,7 +141,7 @@ def main():
             pd.DataFrame(rows).to_csv(tmp, index=False)
             os.replace(tmp, out)
     df = pd.DataFrame(rows)
-    obs_path = os.path.join(os.path.dirname(a.fits), "c1_robust_bic_table.csv")
+    obs_path = os.path.join(os.path.dirname(a.fits), f"c1_{a.variant}_bic_table.csv")
     observed = pd.read_csv(obs_path) if os.path.exists(obs_path) else None
     text = summarize(df, observed)
     with open(out.replace(".csv", "_summary.md"), "w") as fh:

@@ -46,7 +46,7 @@ SMOKE_FIT = dict(n_screen=2, n_starts=1, n_restarts=0, maxiter=15, n_sim_per_con
 
 
 def make_datasets(design: pd.DataFrame, n_datasets: int, seed: int) -> pd.DataFrame:
-    """All simulated datasets stacked in one §3.1 table (subject_id = '<truth>#<i>'), filtered to 0.1 <= RT <= 5.0 s."""
+    """All simulated datasets stacked in one Section 3.1 table (subject_id = '<truth>#<i>'), filtered to 0.1 <= RT <= 5.0 s."""
     rng = np.random.default_rng(seed)
     parts = []
     for truth, spec in TRUTHS.items():

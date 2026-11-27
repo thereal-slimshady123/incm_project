@@ -4,6 +4,101 @@
 **Authors:** Parth Dhodapkar (2024111009) & Joshua Koilpillai (2024101128)  
 **Topic:** Evidence Accumulation (Question 27)  
 
+**Final deliverables:** report [`report/report.pdf`](report/report.pdf) (IEEE conference format, source in `report/report.tex`) ·
+slides [`presentation/INCM_Final_Presentation.pptx`](presentation/INCM_Final_Presentation.pptx)
+
+---
+
+## Start here
+
+### Main results (details in the report)
+- **The prior does not enter as a start-point shift (M1).** M1 is worse than drift bias (M2) in 9-10/10 mice in every analysis variant (mean ΔBIC +222 to +435) and again in 10 held-out mice.
+- **Drift bias (M2) is preferred over dynamic bias (M3)**, but not proven: BIC ties in the main cohort, the calibrated CBF-slope test favours M2 in 10/10 mice, and in the replication cohort M2 also wins on BIC (8/10 at 2.5 s, 9/10 at 5.0 s).
+- **Keeping slow responses (RT cutoff 5.0 s, final refit) changes no verdict.** This was the most direct test of M3, whose growing bias should show on slow trials: M1 − M2 = +346 (9/10, Holm p = 0.012), M3 − M2 = +75 (n.s.), CBF test 10/10 for M2, and M3's τ_b goes to its smallest grid value in 7/10 mice (M3 → M2 as τ_b → 0). In the raw data the prior effect is *smallest* on the slowest trials.
+- **Mice follow an inferred prior:** an ideal observer's belief about the block explains choices better than the true block label in 20/20 mice.
+- **No urgency (C2):** fixed bounds are preferred to Weibull-collapsing bounds, and the C1 result is the same under both.
+
+### 1. Setup (Python 3.12 or 3.13)
+```bash
+git clone https://github.com/thereal-slimshady123/incm_project.git && cd incm_project
+python -m venv .venv && source .venv/bin/activate      # Windows: .venv\Scripts\activate
+pip install -r requirements.txt                        # optional NVIDIA GPU backend: pip install -r requirements-gpu.txt
+```
+
+### 2. Live demo
+```bash
+python run_track_a.py --demo        # simulator demo: psychometric/chronometric curves and M1/M2/M3 CBF shapes -> results/figures/
+python run_c1.py smoke              # end-to-end C1 pipeline (fit M1/M2/M3, tables, CBF overlay) on 3 mice: ~1 min
+python run_c2.py smoke              # end-to-end C2 pipeline (fixed vs Weibull bounds) on a small subset: ~3 min
+python -m pytest -q tests/          # full unit-test suite (146 tests): ~15 min on a laptop, run it before a demo
+```
+Smoke-test output goes to `results/*/_smoke/` (git-ignored), so the saved results are not touched.
+Timings are from a 20-thread laptop; the first call in a fresh environment also spends time compiling the Numba kernel.
+
+### 3. Reproduce the report's tables and figures from the saved fits (minutes)
+All fits are stored in `results/`, so the analysis can be re-run without refitting:
+```bash
+python run_c1.py analyze            # C1 tables, statistics, CBF overlays -> results/c1/, results/figures/c1/
+python run_c1.py analyze --rt-max 5.0 --out results/c1_5p0 --fig-dir results/figures/c1_5p0   # final 5.0 s refit
+python run_c1.py analyze --rt-max 5.0 --cohort data/processed/replication/cohort_rt5p0.parquet \
+    --extended data/processed/replication/cohort_extended.parquet \
+    --out results/c1_replication_5p0 --fig-dir results/figures/c1_replication_5p0
+python run_c2.py analyze            # C2 tables, tail analysis, invariance -> results/c2/, results/figures/c2/
+python scripts/summarize_recovery.py   # recovery report -> results/recovery/recovery_report.md
+python run_track_b.py --empirical   # behavioural baseline notebook -> results/empirical/, results/figures/empirical/
+```
+
+### 4. Reproduce everything from raw data (hours; a cluster is recommended)
+```bash
+python run_track_b.py --all                  # download IBL trials (~40 min) and build data/processed/
+python run_track_b.py --replication          # build the 10-mouse replication cohort
+bash scripts/local_recovery.sh 13            # parameter and model recovery (~80 CPU-hours)
+python run_c1.py fit                         # first C1 fits; variants: --variant no_history | wide_bounds | joint
+python run_c2.py fit                         # C2 fits (or: bash scripts/run_c2_all.sh 12)
+sbatch scripts/ada_c1_robust.sbatch          # robust C1 variants on a SLURM cluster (see section 6 below)
+sbatch scripts/ada_round3.sbatch             # fast guesses, fine tau_b grid, replication, robust recovery (GPU)
+sbatch --export=ALL,PART=all scripts/ada_round4.sbatch   # final refit at the 5.0 s RT cutoff (see "Round 4" below)
+```
+
+### Fitted models ("model weights")
+The models are drift diffusion models, not neural networks, so the trained "weights" are the fitted DDM parameters
+for each mouse and model. They are stored as CSV files (one row per mouse x model, columns `p_<parameter>`, plus NLL and BIC):
+
+| Analysis | Fitted parameters | All replicate fits |
+|---|---|---|
+| C1, first fits | `results/c1/c1_parameters.csv` | `results/c1/c1_fits.csv` |
+| C1, robust (inferred prior + lapses) | `results/c1/c1_robust_parameters.csv` | `results/c1/c1_fits_robust_rescored.csv` |
+| C1, robust + fine tau_b grid | `results/c1/c1_robust_finetau_parameters.csv` | `results/c1/c1_fits_robust_tau_rescored.csv` |
+| C1, fast guesses | `results/c1/c1_fastguess_parameters.csv` | `results/c1/c1_fits_fastguess_rescored.csv` |
+| C1, other variants | `results/c1/c1_{lapse,joint,no_history,wide_bounds}_parameters.csv` | `results/c1/c1_fits_*.csv` |
+| C1, replication cohort | `results/c1_replication/c1_robust_parameters.csv` | `results/c1_replication/c1_fits_robust_rescored.csv` |
+| C1, 5.0 s refit (robust, fast guesses) | `results/c1_5p0/c1_{robust,fastguess}_parameters.csv` | `results/c1_5p0/c1_fits_{robust,fastguess}_rescored.csv` |
+| C1, 5.0 s refit, replication | `results/c1_replication_5p0/c1_robust_parameters.csv` | `results/c1_replication_5p0/c1_fits_robust_rescored.csv` |
+| C2, fixed vs Weibull | `results/c2/c2_<variant>_parameters.csv` | `results/c2/c2_fits_<variant>.csv` |
+
+`src/optimization/empirical.py` (`fitted_params`, `simulate_from_fit`) loads a row back into the simulator.
+
+### Data
+- `data/processed/` holds the cleaned 10-mouse cohort (`cohort_rt2p5`, `cohort_rt5p0`, `cohort_extended`, one file per mouse) and the selection/QC tables, so the analyses run without downloading anything.
+- Raw IBL trial tables are public and are re-downloaded by `run_track_b.py` into `data/raw/` (git-ignored, ~170 MB).
+
+### Where each report figure comes from
+The report figures are vector PDFs drawn at their printed size (Times, 8 pt) by `python scripts/make_report_figures.py`
+from the saved result tables listed here (no refitting). The screen versions in `results/figures/` come from the
+`analyze` commands.
+
+| Report figure | File | Data it is drawn from |
+|---|---|---|
+| Fig. 1, how M1/M2/M3 work (explanatory) | `report/figs/concept_models.pdf` | small simulation in `scripts/make_concept_figure.py` |
+| Fig. 2, CBF overlay (5.0 s), last panel with fast guesses | `report/figs/cbf_overlay_robust_5p0.pdf` | `results/c1_5p0/c1_cbf_empirical.csv`, `c1_robust_cbf_predicted.csv`, `c1_fastguess_cbf_predicted.csv` |
+| Fig. 3, psychometric/chronometric | `report/figs/psychometric_chronometric.pdf` | `data/processed/cohort_rt2p5.parquet` |
+| Fig. 4, per-mouse ΔBIC (5.0 s) | `report/figs/delta_bic_robust_5p0.pdf` | `results/c1_5p0/c1_robust_bic_table.csv`, `c1_robust_noise_floor.csv` |
+| Fig. 5, RT tails | `report/figs/tail_diagnostics_5p0.pdf` | `results/c2/c2_trunc_5p0_tail_{survival,hazard,accuracy}.csv` |
+| Table I | `results/c1/c1_report.md`, `results/c1_replication/c1_report.md`, `results/c1_5p0/c1_report.md`, `results/c1_replication_5p0/c1_report.md` | `run_c1.py analyze` |
+
+The report is built with `cd report && pdflatex report.tex` (twice). The slides are built with
+`node presentation/build_deck.js` (needs the `pptxgenjs` npm package).
+
 ---
 
 ## Overview
@@ -21,7 +116,7 @@ Additionally, we evaluate **fixed vs. Weibull-collapsing boundaries (C2)** to te
 
 ## Project Structure & Track Division
 
-The project is structured according to the **Contract-First architecture** documented in [`plan.md`](plan.md):
+The project follows a contract-first layout: both tracks read and write the trial schema described under "Interface Contract" below.
 
 ```text
 incm_project/
@@ -52,8 +147,8 @@ incm_project/
 ├── run_track_b.py           # CLI for Track B: data pipeline and empirical notebook
 ├── run_c1.py                # Week 3 C1 runner: fit M1/M2/M3 to the mice, tables, statistics, overlays
 ├── run_c2.py                # Week 3 C2 runner: fixed vs Weibull bounds, invariance of C1, RT tail
-├── plan.md                  # Detailed 2-person execution plan & interface contract
-└── proposal.md              # Original project proposal
+├── report/                  # final report (report.tex, report.pdf, figs/)
+└── presentation/            # final slides (INCM_Final_Presentation.pptx, build_deck.js)
 ```
 
 ---
@@ -130,7 +225,7 @@ both block types, and >= 80% accuracy on easy trials (|contrast| >= 0.25); a mou
 Ranking by valid trials with the response-time `rt` below would pick 8 different mice (the old ranking favoured mice whose
 first-movement times were slow), so the original 10 were kept.
 
-Outputs in `data/processed/` (all conform to the §3.1 schema):
+Outputs in `data/processed/` (all follow the trial schema in the "Interface Contract" section below):
 - `cohort_rt2p5.{parquet,csv}` / `cohort_rt5p0.{parquet,csv}` — all 10 mice (RT in [0.1, 2.5] s for C1; [0.1, 5.0] s for C2)
 - `rt_2p5/<mouse>.{parquet,csv}`, `rt_5p0/<mouse>.{parquet,csv}` — one file per mouse
 - `cohort_extended.parquet` — 5.0 s cohort plus session id/date, lab, `block_pos` (trials since the last block change),
@@ -155,12 +250,12 @@ The notebook writes tables to `results/empirical/` and figures to `results/figur
 
 For a full description of the code (and recipes for changing it) see [`docs/DEVELOPER_GUIDE.md`](docs/DEVELOPER_GUIDE.md).
 
-`src/empirical/` (all functions take any §3.1 DataFrame — IBL data, simulator output or mock data):
+`src/empirical/` (all functions take any DataFrame in the trial schema — IBL data, simulator output or mock data):
 - `psychometrics.py` — P(Right) tables with Wilson CIs, lapse-corrected logistic fits (γ = P(Right) for strongly left stimuli, λ = P(Left) for strongly right stimuli), block-prior shift with per-block lapses, chronometric / RT-quantile / conditional-accuracy tables
 - `cbf.py` — **contrast-stratified** Conditional Bias Function over RT quintiles, trial- or session-level (`cluster_col="session_eid"`) bootstrap CIs, slope and shape label (falling / flat / rising)
 - `heterogeneity.py` — one-row-per-mouse behavioural profile (incl. the prior's effect on each lapse and a within-block history effect), between-mouse summary and correlations
 - `tails.py` — model-free RT-tail diagnostics for C2 (survival, hazard, late/early hazard ratio, accuracy by RT window)
-- `mock.py` — synthetic §3.1 generator with known psychometric parameters, prior strength and falling / flat / rising bias, independent of the Track A simulator
+- `mock.py` — synthetic trial-table generator with known psychometric parameters, prior strength and falling / flat / rising bias, independent of the Track A simulator
 
 For Week 3 (Track A overlay): `cbf_curve(df)` is a drop-in for `compute_cbf_curve`; `compute_cbf(sim_df, bin_edges=...)`
 accepts each mouse's RT bin edges from `results/empirical/cbf_bin_edges.csv`; `plot_cbf_cohort(curves, overlay={...})` overlays model CBFs.
@@ -178,7 +273,7 @@ c50 = pd.read_parquet("data/processed/cohort_rt5p0.parquet")        # C2 extende
 Fits run in parallel and resume from `cache_path` (use a different cache file per configuration).
 Why the empirical settings differ from `fit_ddm`'s defaults (all found by piloting on the real mice):
 - `fit_beta=True` — with the contrast exponent fixed at 1 the model under-predicts 6%-contrast accuracy by ~25 points; the fitted exponent is small (~0.15-0.35).
-- `fit_variability=True` — `s_v`, `s_z` (plan §4); used in BOTH fixed and Weibull fits so C2 compares like with like.
+- `fit_variability=True` — `s_v`, `s_z` (as promised in the proposal); used in BOTH fixed and Weibull fits so C2 compares like with like.
 - `bias_type='drift'` — a neutral side bias `v_0` in every model; 7/10 mice favour one side by 10-25 points at 0% contrast, which `z` / `v_b` / `b_max` would otherwise absorb.
 - `t_max` = the RT cutoff (the default 2.5 s cannot simulate the 5.0 s data set).
 - Heavy search (`n_screen=80, n_starts=5, n_restarts=3`) — with the light defaults the BIC of the same fit varied by ~660 across seeds on one mouse; the heavy search is better (about 8 min of CPU per fit for M1/M2, ~3x for M3). **Single fits are still noisy: the C1 replicate fits on the full cohort gave a pooled run-to-run SD of ~250 BIC (per-fit spread 3-1041), so always run replicate seeds (`fit_cohort(seeds=...)`) and do not read per-mouse differences below a few hundred BIC.**
@@ -367,9 +462,46 @@ Then, from the gateway: `mkdir -p logs && sbatch scripts/ada_round3.sbatch`. Eac
 (both need the environment, so run them in an `srun` session), or `wc -l results/c1/c1_fits_fastguess.csv` on the gateway.
 Fetch: `results/c1`, `results/c1_replication`, `results/recovery`, `results/figures/c1`, `results/figures/c1_replication`.
 
+#### Round 4: final refit at the 5.0 s RT cutoff (GPU)
+The 2.5 s cutoff removed 6-23% of each mouse's trials, all of them slow, and slow trials are where M3's growing bias
+should differ most from M2. Round 4 refits M1, M2 and M3 (robust variant, plus fast guesses) on the 5.0 s cohort with
+the truncation-aware likelihood (`rt_window=(0.1, 5.0)`), in both cohorts, and repeats the robust model recovery.
+`run_c1.py fit|rescore|analyze --rt-max 5.0` selects the 5.0 s cohort and the truncated likelihood; the inferred
+prior is computed on all trials (`attach_inferred_prior(rt_flag=None)`).
+
+```bash
+mkdir -p logs
+A=$(sbatch --parsable --exclude=gnode069 --export=ALL,PART=robust      scripts/ada_round4.sbatch)
+B=$(sbatch --parsable --exclude=gnode069 --export=ALL,PART=replication scripts/ada_round4.sbatch)
+C=$(sbatch --parsable --exclude=gnode069 --export=ALL,PART=fastguess   scripts/ada_round4.sbatch)
+D=$(sbatch --parsable --exclude=gnode069 --dependency=afterok:$A --export=ALL,PART=recovery scripts/ada_round4.sbatch)
+sbatch --exclude=gnode069 --dependency=afterany:$B:$C:$D --export=ALL,PART=analyze scripts/ada_round4.sbatch
+```
+(gnode069 could not see `/home2` and killed jobs at start-up with exit code 0:53.) With the 38-CPU per-user cap the
+jobs ran one after another. Outputs: `results/c1_5p0/`, `results/c1_replication_5p0/`,
+`results/figures/c1_5p0/`, `results/figures/c1_replication_5p0/`, `results/recovery/robust_5p0_model_recovery*`.
+
+**Result (`results/c1_5p0/c1_report.md`, `results/c1_replication_5p0/c1_report.md`):**
+
+| 5.0 s cutoff | M1 − M2 | M3 − M2 | CBF-slope test, M2 over M3 |
+|---|---|---|---|
+| Robust | +346 [151, 556], 9/10, Holm p = 0.012 | +75 [−96, 248], 5/10, p = 0.56 | 10/10 (log-LR 362, p = 0.002) |
+| Robust + fast guesses | +222 [78, 395], 9/10, Holm p = 0.018 | −7 [−157, 117], 6/10, p = 0.85 | 7/10 (p = 0.19) |
+| Replication | +435 [254, 626], 10/10, Holm p = 0.006 | +102 [−1, 215], 9/10, sign p = 0.02, Wilcoxon p = 0.065 | 10/10 (log-LR 551) |
+
+- Same verdicts as at 2.5 s: M1 rejected; M2 vs M3 tied on BIC in the main cohort; M2 favoured by CBF shape and in replication.
+- M3's fitted τ_b is at the smallest grid value (0.15 s) in 7/10 main and 9/10 replication mice: M3 uses its extra freedom to imitate M2 (M3 → M2 as τ_b → 0), not to add a bias that keeps growing.
+- Model recovery with the 5.0 s fitted parameters: M1 100%, M2 90%, M3 80% (was 90/70/70 at 2.5 s).
+- Model-free check (|c| ≤ 0.125): the prior effect falls from 0.51 on the fastest trials to 0.23 for RTs of 2.5-5 s (replication 0.52 → 0.25).
+
+**Why M3 is a drift term.** M3 adds π·b_max·t/(t+τ_b) to the *drift*, so its effect on the decision variable builds up
+faster than linearly and the predicted CBF rises. The same saturating term added to the decision variable itself
+would act like a delayed start-point shift and give a *falling* CBF (checked by simulation), so it would not be a
+distinct hypothesis.
+
 ---
 
-## Interface Contract (§3 in `plan.md`)
+## Interface Contract
 
 ### Trial DataFrame Schema
 All simulation and empirical data loaders output a `pandas.DataFrame` with:

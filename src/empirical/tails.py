@@ -9,7 +9,7 @@ slow processes lowers the late hazard. A late/early hazard ratio above 1 therefo
 bound gives about 1.2 for the mice's typical parameters); read it against the ratio the fitted fixed-bound model predicts
 (`src.optimization.c2.tail_errors`), and note that very steep collapse leaves few late trials and a noisy ratio.
 
-Every function takes any §3.1 trial table (IBL data or the output of the simulator), so the same code
+Every function takes any Section 3.1 trial table (IBL data or the output of the simulator), so the same code
 scores the mice and the model-predicted data. RTs are the contract `rt` (seconds after stimulus onset).
 """
 

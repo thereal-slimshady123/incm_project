@@ -1,5 +1,5 @@
 """
-Track B tests: IBL preprocessing logic (offline, synthetic raw tables) and §3.1 contract
+Track B tests: IBL preprocessing logic (offline, synthetic raw tables) and Section 3.1 contract
 compliance of the processed cohort files in data/processed/ (skipped if not yet built).
 """
 

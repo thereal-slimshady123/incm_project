@@ -8,7 +8,7 @@ and resume after an interruption.
 Settings used for real mice (`EMPIRICAL_FIT_DEFAULTS`), and why:
     fit_beta=True         contrast exponent: mouse psychometric functions saturate at low contrast;
                           with beta = 1 the fit under-predicts accuracy at 6% contrast by ~25 points.
-    fit_variability=True  s_v, s_z (plan §4: "with trial variabilities s_v, s_z").
+    fit_variability=True  s_v, s_z (plan Section 4: "with trial variabilities s_v, s_z").
     bias_type='drift'     neutral side bias v_0 shared by every model; 7/10 mice choose one side by
                           10-25 points at 0% contrast, which z / v_b / b_max would otherwise absorb.
     t_max = RT cutoff     the simulator must be able to produce RTs up to the data cutoff.
@@ -71,7 +71,7 @@ def fit_mouse(
     **overrides,
 ) -> Dict[str, object]:
     """
-    Fit ONE mouse's trials (a §3.1 table) with the empirical settings; returns the `fit_ddm`
+    Fit ONE mouse's trials (a Section 3.1 table) with the empirical settings; returns the `fit_ddm`
     dict plus bookkeeping fields (n_trials, n_params). `overrides` replace any `fit_ddm`
     keyword (e.g. quantiles=(0.1, 0.3, 0.5, 0.7, 0.9, 0.97) to weight the RT tail).
 
@@ -106,7 +106,7 @@ def _flatten(subject: str, model: str, bound: str, rt_max: float, res: Dict[str,
 def _job(subject: str, df_mouse: pd.DataFrame, model: str, bound: str, rt_max: float, overrides: dict):
     res = fit_mouse(df_mouse, model, bound, rt_max, **overrides)
     return _flatten(subject, model, bound, rt_max, res, overrides.get("seed", FIT_SEED_DEFAULT),
-                    bool(overrides.get("truncate", False)))
+                    bool(overrides.get("truncate", False) or overrides.get("rt_window") is not None))
 
 
 def fit_cohort(
@@ -216,7 +216,7 @@ def simulate_from_fit(
     prior_col: str = "prior",
 ) -> pd.DataFrame:
     """
-    Posterior-predictive §3.1 table: replay a mouse's actual trial covariates (contrast, prior,
+    Posterior-predictive Section 3.1 table: replay a mouse's actual trial covariates (contrast, prior,
     previous choice) `n_rep` times through the fitted model. Feed it to `src.empirical.compute_cbf`
     (with the mouse's `bin_edges` from results/empirical/cbf_bin_edges.csv) for the model-vs-data
     CBF overlay, or to the psychometric / chronometric tools. Simulated RTs above `rt_max` are

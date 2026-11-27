@@ -1,9 +1,9 @@
 """
-Track B mock-data test harness (plan §4, Week 2, task 4).
+Track B mock-data test harness (plan Section 4, Week 2, task 4).
 
 Verifies that the empirical psychometric / chronometric / CBF tools and the behavioural plots
 (a) recover KNOWN ground truth from synthetic mock tables, (b) read ANY DataFrame following the
-§3.1 schema (mock, Track A simulator output, real IBL cohort, reordered / extra-column /
+Section 3.1 schema (mock, Track A simulator output, real IBL cohort, reordered / extra-column /
 categorical variants), and (c) reject tables that violate the schema.
 """
 
@@ -267,7 +267,7 @@ def test_mouse_profile_tracks_true_heterogeneity(mock_cohort):
 
 
 # ---------------------------------------------------------------------------
-# Schema generality: tools must read ANY §3.1 DataFrame
+# Schema generality: tools must read ANY Section 3.1 DataFrame
 # ---------------------------------------------------------------------------
 def _run_all_tools(df: pd.DataFrame) -> None:
     psychometric_table(df)
@@ -335,11 +335,11 @@ def test_neutral_prior_trials_are_ignored(mock_flat):
 
 def test_tools_reject_tables_violating_the_schema(mock_flat):
     for col in ("prior", "choice", "rt", "contrast", "subject_id"):
-        with pytest.raises(ValueError, match="§3.1"):
+        with pytest.raises(ValueError, match="Section 3.1"):
             psychometric_table(mock_flat.drop(columns=[col]))
-    with pytest.raises(ValueError, match="§3.1"):
+    with pytest.raises(ValueError, match="Section 3.1"):
         compute_cbf(mock_flat.drop(columns=["rt"]))
-    with pytest.raises(ValueError, match="§3.1"):
+    with pytest.raises(ValueError, match="Section 3.1"):
         plot_psychometric_chronometric_cohort(mock_flat.drop(columns=["choice"]))
     with pytest.raises(TypeError):
         psychometric_table([1, 2, 3])
@@ -415,7 +415,7 @@ def test_session_bootstrap_cbf_runs_and_widens_slope_interval():
     b = bootstrap_cbf(df, n_boot=150, seed=3, cluster_col="session_eid")
     assert a["slope"] == pytest.approx(b["slope"])
     assert np.isfinite(b["slope_lo"]) and b["slope_lo"] <= b["slope"] <= b["slope_hi"]
-    with pytest.raises(ValueError, match="§3.1"):
+    with pytest.raises(ValueError, match="Section 3.1"):
         bootstrap_cbf(df, n_boot=5, cluster_col="not_a_column")
     _, slopes = cbf_by_subject(df, n_boot=20, cluster_col="session_eid")
     assert len(slopes) == 1

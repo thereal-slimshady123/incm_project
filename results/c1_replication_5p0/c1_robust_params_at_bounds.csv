@@ -1,0 +1,3 @@
+subject_id,model,param,value,bound
+CSH_ZAD_005,M3,v_0,1.4632309205257286,upper
+CSH_ZAD_005,M3,s_z,0.0,lower

@@ -113,16 +113,17 @@ def bin_prior(values: pd.Series, subjects: pd.Series, edges: Sequence[float] = D
     return means.rename("prior_model").round(4)
 
 
-def attach_inferred_prior(cohort: pd.DataFrame, ext: pd.DataFrame, rt_flag: str = "rt_in_2p5",
+def attach_inferred_prior(cohort: pd.DataFrame, ext: pd.DataFrame, rt_flag: "str | None" = "rt_in_2p5",
                           edges: Sequence[float] = DEFAULT_BIN_EDGES) -> pd.DataFrame:
     """
     Copy of `cohort` (cohort_rt2p5 or cohort_rt5p0) with `prior_inferred` and its binned `prior_model`.
 
     The cohort tables are `cohort_extended` filtered by `rt_flag`, in the same order; the alignment is checked.
+    `rt_flag=None` keeps every row of `ext`, which is the 5.0 s cohort (cohort_extended holds the 5.0 s trials).
     The filter runs on ALL rows of `ext` (so trials outside this cohort's RT window still update the belief).
     """
     pri = inferred_prior(ext)
-    sub = ext[ext[rt_flag].astype(bool)]
+    sub = ext if rt_flag is None else ext[ext[rt_flag].astype(bool)]
     if len(sub) != len(cohort):
         raise ValueError(f"cohort has {len(cohort)} rows but cohort_extended[{rt_flag}] has {len(sub)}")
     for col in ("subject_id", "contrast", "choice", "rt"):

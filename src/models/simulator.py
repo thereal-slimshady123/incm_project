@@ -5,10 +5,13 @@ Supports:
 - Three prior mechanisms:
     * M1: Starting Point Bias (x(0) = a * z * prior)
     * M2: Drift Bias (v(t) = v_sensory + v_h * y_{t-1} + v_b * prior)
-    * M3: Dynamic Bias (x_eff(t) = x(t) + prior * b_max * t / (t + tau_b))
+    * M3: Dynamic Bias, a drift bias that grows with elapsed time: v(t) = v + prior * b_max * t / (t + tau_b).
+      Its accumulated effect on x accelerates, which is what makes the prior's influence grow with RT (rising CBF).
+      M2 is its limit as tau_b -> 0. (A bias added to x that saturates would act like a delayed start-point shift
+      and give a falling CBF; a bias added to x that grows linearly is a constant drift bias, i.e. M2.)
 - Boundary dynamics: Fixed (+-a) and Weibull collapsing boundaries
 - Trial-to-trial variabilities: Starting point (s_z) and drift rate (s_v)
-- Standardized §3.1 Trial DataFrame output schema
+- Standardized Section 3.1 Trial DataFrame output schema
 """
 
 import os
@@ -133,7 +136,7 @@ class DDMSimulator:
         Returns
         -------
         pd.DataFrame
-            DataFrame adhering to §3.1 contract:
+            DataFrame adhering to Section 3.1 contract:
             columns: ['subject_id', 'trial_idx', 'contrast', 'prior', 'prev_choice', 'choice', 'rt']
         """
         contrasts = np.asarray(contrasts, dtype=np.float64)
@@ -334,7 +337,7 @@ def simulate_ddm(
     t_max: float = 2.5,
 ) -> pd.DataFrame:
     """
-    Standard top-level functional API adhering to §3.2 Model API specification.
+    Standard top-level functional API adhering to Section 3.2 Model API specification.
     """
     rng = np.random.default_rng(seed)
 

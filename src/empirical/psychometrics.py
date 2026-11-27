@@ -9,7 +9,7 @@ Empirical psychometric and chronometric analysis (Track B, Joshua Koilpillai).
 - Chronometric curves:  mean / median RT vs signed contrast (optionally split by outcome).
 - Conditional accuracy: accuracy as a function of RT bin (speed-accuracy diagnostics).
 
-Every function takes any §3.1 trial DataFrame (empirical, simulated or mock).
+Every function takes any Section 3.1 trial DataFrame (empirical, simulated or mock).
 """
 
 from typing import Dict, Optional, Sequence

@@ -1,7 +1,7 @@
 """
 Shared helpers for the Track B empirical-analysis tools.
 
-All tools accept any DataFrame that follows the §3.1 Trial DataFrame schema (empirical IBL
+All tools accept any DataFrame that follows the Section 3.1 Trial DataFrame schema (empirical IBL
 data, Track A simulator output or the synthetic mock generator) and only require the columns
 they actually use.
 """
@@ -15,12 +15,12 @@ CORE_COLUMNS = ("subject_id", "contrast", "prior", "choice", "rt")
 
 
 def require_columns(df: pd.DataFrame, columns: Iterable[str] = CORE_COLUMNS) -> None:
-    """Raise a ValueError naming every missing §3.1 column."""
+    """Raise a ValueError naming every missing Section 3.1 column."""
     if not isinstance(df, pd.DataFrame):
         raise TypeError(f"Expected a pandas DataFrame, got {type(df).__name__}")
     missing = [c for c in columns if c not in df.columns]
     if missing:
-        raise ValueError(f"DataFrame violates the §3.1 trial schema; missing columns: {missing}")
+        raise ValueError(f"DataFrame violates the Section 3.1 trial schema; missing columns: {missing}")
 
 
 def biased_trials(df: pd.DataFrame) -> pd.DataFrame:

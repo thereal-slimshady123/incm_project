@@ -3,7 +3,7 @@ C2 (urgency / boundary dynamics) analysis, Week 3, Track B: turns per-mouse fits
 bounds into (i) the fixed-vs-collapsing model comparison at the 2.5 s and 5.0 s RT cutoffs, (ii) the invariance test of
 the C1 conclusion under collapsing bounds and (iii) the RT-tail evidence for or against urgency.
 
-Everything here works on plain DataFrames (the output of `fit_cohort` and §3.1 trial tables), so it is testable
+Everything here works on plain DataFrames (the output of `fit_cohort` and Section 3.1 trial tables), so it is testable
 without running any fits. The statistics are those of C1 (`src.optimization.c1`) and the sign convention is the same:
 delta = criterion(first) - criterion(second), NEGATIVE = the first model is better.
 

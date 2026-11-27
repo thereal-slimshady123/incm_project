@@ -5,7 +5,7 @@ Track B (Joshua Koilpillai).
     CBF(bin) = P(Right | prior Right, RT in bin) - P(Right | prior Left, RT in bin)
 
 RT bins are within-mouse quantiles (quintiles by default). The CBF shape is the diagnostic
-for the route by which the prior enters the DDM (plan §4, Week 2 / Week 3):
+for the route by which the prior enters the DDM (plan Section 4, Week 2 / Week 3):
 
     M1 starting point  -> falling CBF   (bias strongest for fast RTs)
     M2 drift bias      -> flat CBF
@@ -20,7 +20,7 @@ over contrasts with weights n_R * n_L / (n_R + n_L) (inverse-variance for equal 
 By default only ambiguous stimuli (|contrast| <= 0.125) are used, where the prior matters
 most; `max_abs_contrast=0` gives the purest estimate (0% contrast only).
 
-The functions accept any §3.1 DataFrame, so the same code scores empirical mice and Track A's
+The functions accept any Section 3.1 DataFrame, so the same code scores empirical mice and Track A's
 simulated M1 / M2 / M3 data. Passing the empirical `bin_edges` to the simulated data puts both
 on identical RT bins for the Week 3 overlay.
 """
@@ -108,7 +108,7 @@ def compute_cbf(
     Parameters
     ----------
     df : pd.DataFrame
-        §3.1 trial table of a single mouse / simulation (pool mice yourself if desired).
+        Section 3.1 trial table of a single mouse / simulation (pool mice yourself if desired).
     n_bins : int
         Number of RT quantile bins (5 = quintiles).
     max_abs_contrast : float

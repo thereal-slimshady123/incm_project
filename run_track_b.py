@@ -142,7 +142,7 @@ def step_select(data_dir: str, n_mice: int, reselect: bool = False):
 
 def build_cohort_files(loaded: dict, subjects: list, labs: dict, processed_dir: str, rt_source: str = DEFAULT_RT_SOURCE):
     """
-    Parse the downloaded sessions of `subjects` and write the §3.1 cohort files (2.5 s and 5.0 s cutoffs, per-mouse
+    Parse the downloaded sessions of `subjects` and write the Section 3.1 cohort files (2.5 s and 5.0 s cutoffs, per-mouse
     files, cohort_extended, manifest, summary) into `processed_dir`. Shared by the main cohort and the replication set.
     """
     manifest_rows = []

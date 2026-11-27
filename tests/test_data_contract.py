@@ -1,5 +1,5 @@
 """
-Test suite verifying adherence to §3.1 Trial DataFrame Schema contract.
+Test suite verifying adherence to Section 3.1 Trial DataFrame Schema contract.
 Guarantees seamless inter-operation between Track A (simulator) and Track B (IBL loader).
 """
 

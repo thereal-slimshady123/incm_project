@@ -1,5 +1,5 @@
 """
-Behavioural preprocessing: raw IBL trials table -> §3.1 Trial DataFrame.
+Behavioural preprocessing: raw IBL trials table -> Section 3.1 Trial DataFrame.
 
 Track B (Joshua Koilpillai). Conventions (verified against `feedbackType` on real data):
 - contrast:    signed, contrastRight - contrastLeft  (positive = stimulus on the right)
@@ -192,7 +192,7 @@ def session_qc(raw: pd.DataFrame) -> Dict[str, float]:
 
 def validate_contract(df: pd.DataFrame) -> None:
     """
-    Assert that `df` conforms to the §3.1 Trial DataFrame schema.
+    Assert that `df` conforms to the Section 3.1 Trial DataFrame schema.
 
     Works on both synthetic (Track A) and empirical (Track B) tables.
     Raises AssertionError describing the first violated rule.

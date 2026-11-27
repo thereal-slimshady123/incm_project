@@ -76,6 +76,43 @@ def test_bin_prior_and_attach_alignment():
         attach_inferred_prior(cohort.iloc[1:], ext)
 
 
+# ------------------------------------------------------------------------------------------ 5.0 s cutoff (round 4)
+
+def test_attach_inferred_prior_uses_every_row_for_the_5s_cohort():
+    ext = _session([(1, 30), (-1, 30)])
+    ext["subject_id"], ext["prior"], ext["prev_choice"], ext["rt"] = "m", 1.0, 0, 0.5
+    ext["rt_in_2p5"] = True
+    ext.loc[5, "rt_in_2p5"] = False                    # a slow trial: in the 5.0 s cohort, not in the 2.5 s one
+    cohort5 = ext[["subject_id", "contrast", "prior", "prev_choice", "choice", "rt"]].reset_index(drop=True)
+    out5 = attach_inferred_prior(cohort5, ext, rt_flag=None)
+    out25 = attach_inferred_prior(cohort5.drop(index=5).reset_index(drop=True), ext)
+    assert len(out5) == len(ext)
+    # the belief on a trial does not depend on which cohort it is reported in
+    assert np.allclose(out5.drop(index=5)["prior_inferred"].to_numpy(), out25["prior_inferred"].to_numpy())
+    with pytest.raises(ValueError):
+        attach_inferred_prior(cohort5.iloc[1:], ext, rt_flag=None)
+
+
+def test_variant_overrides_use_the_truncation_window_only_above_2p5():
+    from run_c1 import load_cohort, variant_overrides
+    assert "rt_window" not in variant_overrides("robust")
+    assert "rt_window" not in variant_overrides("robust", 2.5)
+    kw = variant_overrides("robust", 5.0)
+    assert kw["rt_window"] == (0.1, 5.0) and kw["fit_lapse"] and "fit_guess" not in kw
+    assert variant_overrides("fastguess", 5.0)["fit_guess"]
+    with pytest.raises(ValueError):
+        load_cohort("data/processed/cohort_rt5p0.parquet", inferred=True, rt_max=3.0)
+
+
+def test_truncated_flag_is_recorded_for_an_rt_window(tmp_path):
+    from src.optimization.empirical import fit_cohort
+    df = simulate_ddm({"a": 1.0, "t0": 0.2, "k": 3.0, "v_b": 0.3}, "M2", n_trials=300, seed=1)
+    df = df[(df["rt"] >= 0.1) & (df["rt"] <= 5.0)]
+    res = fit_cohort(df, models=("M2",), rt_max=5.0, n_jobs=1, fit_beta=False, fit_variability=False, bias_type=None,
+                     rt_window=(0.1, 5.0), **FAST)
+    assert bool(res["truncated"].iloc[0]) and float(res["rt_max"].iloc[0]) == 5.0
+
+
 # ------------------------------------------------------------------------------------------ lapse mixture
 
 def test_lapse_mixture_keeps_probabilities_normalised():

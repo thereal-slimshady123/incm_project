@@ -22,6 +22,12 @@ Robust C1 (v2), see README section "Robust C1" and scripts/ada_c1_robust.sbatch:
     # replication cohort (data/processed/replication/, built by `run_track_b.py --replication`):
     python run_c1.py all --variant robust --cohort data/processed/replication/cohort_rt2p5.parquet \\
         --extended data/processed/replication/cohort_extended.parquet --out results/c1_replication
+
+Round 4 (scripts/ada_round4.sbatch): the robust variants at the 5.0 s cutoff with the truncation-aware likelihood. The
+2.5 s cutoff dropped the slow trials, which are where M3's growing bias would differ most from M2:
+    python run_c1.py all --variant robust --rt-max 5.0 --out results/c1_5p0 --n-jobs 38
+    python run_c1.py all --variant fastguess --rt-max 5.0 --out results/c1_5p0 --n-jobs 38
+    python run_c1.py analyze --rt-max 5.0 --out results/c1_5p0
 """
 
 import argparse
@@ -32,9 +38,10 @@ import time
 import numpy as np
 import pandas as pd
 
-from src.optimization.empirical import WIDE_BOUNDS, fit_cohort, rescore_fits
+from src.optimization.empirical import RT_MIN, WIDE_BOUNDS, fit_cohort, rescore_fits
 
 COHORT = "data/processed/cohort_rt2p5.parquet"
+COHORT_5P0 = "data/processed/cohort_rt5p0.parquet"
 EXTENDED = "data/processed/cohort_extended.parquet"
 OUT_DIR = "results/c1"
 DEFAULT_SEEDS = (12345, 777)
@@ -61,8 +68,10 @@ RESCORE = dict(n_sim_per_cond=4000, seed=2024)
 SMOKE_RESCORE = dict(n_sim_per_cond=150, seed=2024)
 
 
-def variant_overrides(variant: str) -> dict:
-    """fit_ddm keywords that define a variant's model (the same ones are needed to re-score its fits)."""
+def variant_overrides(variant: str, rt_max: float = 2.5) -> dict:
+    """fit_ddm keywords that define a variant's model (the same ones are needed to re-score its fits).
+
+    `rt_max` above 2.5 s switches to the truncation-aware likelihood (`rt_window`), as used for C2 at 5.0 s."""
     kw = {}
     if variant in ("wide_bounds", "lapse", "robust", "fastguess", "robust_tau"):
         kw["param_bounds"] = WIDE_BOUNDS
@@ -72,17 +81,25 @@ def variant_overrides(variant: str) -> dict:
         kw["fit_guess"] = True
     if variant == "robust_tau":
         kw["tau_b_grid"] = FINE_TAU_GRID
+    if float(rt_max) > 2.5:
+        kw["rt_window"] = (RT_MIN, float(rt_max))
     if variant == "no_history":      # sensitivity: v_h removed (history is then a pure nuisance in the data, not a regressor)
         kw["fit_history"] = False
     return kw
 
 
-def load_cohort(path: str, inferred: bool = False, extended: str = EXTENDED) -> pd.DataFrame:
-    """The 2.5 s cohort; with `inferred`, plus `prior_inferred` / `prior_model` (binned) from the ideal observer."""
+def load_cohort(path: str, inferred: bool = False, extended: str = EXTENDED, rt_max: float = 2.5) -> pd.DataFrame:
+    """The cohort (2.5 or 5.0 s); with `inferred`, plus `prior_inferred` / `prior_model` (binned) from the ideal observer.
+
+    cohort_extended holds the 5.0 s trials, so the 5.0 s cohort uses all of its rows and the 2.5 s cohort the
+    `rt_in_2p5` ones."""
     cohort = pd.read_parquet(path)
     if inferred:
         from src.data.inferred_prior import attach_inferred_prior
-        cohort = attach_inferred_prior(cohort, pd.read_parquet(extended))
+        if float(rt_max) not in (2.5, 5.0):
+            raise ValueError(f"rt_max must be 2.5 or 5.0 (the processed cohorts), got {rt_max}")
+        flag = "rt_in_2p5" if float(rt_max) == 2.5 else None
+        cohort = attach_inferred_prior(cohort, pd.read_parquet(extended), rt_flag=flag)
     return cohort
 
 
@@ -109,16 +126,16 @@ def _seeds(args) -> list:
 
 
 def run_fit(args) -> pd.DataFrame:
-    cohort = load_cohort(args.cohort, _spec(args.variant).get("inferred", False), args.extended)
+    cohort = load_cohort(args.cohort, _spec(args.variant).get("inferred", False), args.extended, args.rt_max)
     joint = args.variant == "joint"
     cache = os.path.join(args.out, VARIANT_FILES[args.variant])
     kwargs = dict(SMOKE_FIT) if args.smoke else {}
-    kwargs.update(variant_overrides(args.variant))
+    kwargs.update(variant_overrides(args.variant, args.rt_max))
     subjects = sorted(cohort["subject_id"].unique())[:3] if args.smoke else None
     t = time.time()
     fits = fit_cohort(
         fit_frame(cohort, args.variant), models=("JOINT",) if joint else _spec(args.variant).get("models", ("M1", "M2", "M3")),
-        bounds=("fixed",), rt_max=2.5,
+        bounds=("fixed",), rt_max=args.rt_max,
         n_jobs=args.n_jobs, cache_path=cache, subjects=subjects, seeds=_seeds(args), **kwargs,
     )
     print(f"fits: {len(fits)} rows in {os.path.relpath(cache)} ({(time.time() - t) / 60:.1f} min this call)")
@@ -133,10 +150,10 @@ def run_rescore(args) -> pd.DataFrame:
     """Re-score every fit of a variant with one common-seed, high-precision likelihood evaluation."""
     fits_path = os.path.join(args.out, VARIANT_FILES[args.variant])
     fits = pd.read_csv(fits_path)
-    cohort = load_cohort(args.cohort, _spec(args.variant).get("inferred", False), args.extended)
+    cohort = load_cohort(args.cohort, _spec(args.variant).get("inferred", False), args.extended, args.rt_max)
     t = time.time()
     res = rescore_fits(fit_frame(cohort, args.variant), fits, n_jobs=args.n_jobs, cache_path=rescored_path(args.out, args.variant),
-                       **(SMOKE_RESCORE if args.smoke else RESCORE), **variant_overrides(args.variant))
+                       **(SMOKE_RESCORE if args.smoke else RESCORE), **variant_overrides(args.variant, args.rt_max))
     print(f"rescored: {len(res)} rows in {os.path.relpath(rescored_path(args.out, args.variant))} ({(time.time() - t) / 60:.1f} min)")
     return res
 
@@ -173,8 +190,9 @@ def analyze_robust(args, out, fig_dir, cohort, emp, shapes, subsets, save):
     from src.visualization.plots_c1 import plot_cbf_overlay_by_mouse, plot_cbf_overlay_cohort, plot_delta_bic
 
     robust, cohort_inf, prior_cmp = {}, None, None
+    rt_max = args.rt_max
     if os.path.exists(args.extended):
-        cohort_inf = load_cohort(args.cohort, inferred=True, extended=args.extended)
+        cohort_inf = load_cohort(args.cohort, inferred=True, extended=args.extended, rt_max=rt_max)
         prior_cmp = c1.prior_covariate_comparison(cohort_inf)
         save(prior_cmp, "c1_prior_covariate_comparison.csv")
 
@@ -199,13 +217,13 @@ def analyze_robust(args, out, fig_dir, cohort, emp, shapes, subsets, save):
         v_best = c1.collapse_replicates(v_fits)
         v_noise = noise_override or c1.noise_floor(v_fits)
         v_thr = c1.decisive_threshold(v_noise["sd"])
-        v_bic = c1.bic_table(v_best, "bic", threshold=v_thr)
+        v_bic = c1.bic_table(v_best, "bic", rt_max=rt_max, threshold=v_thr)
         v_tests = c1.pairwise_tests(v_bic, "bic")
         v_sub = c1.subset_summary(v_bic, subsets, "bic")
-        v_pred = c1.predicted_cbf(v_cohort, v_best, n_rep=args.n_rep, emp=emp, prior_col=pcol)
+        v_pred = c1.predicted_cbf(v_cohort, v_best, n_rep=args.n_rep, emp=emp, prior_col=pcol, rt_max=rt_max)
         v_fit = c1.cbf_fit_table(emp, v_pred, shapes)
         v_cbf_tests = c1.cbf_model_tests(v_fit, "rmse")
-        boot = c1.cbf_slope_bootstrap(v_cohort, v_best, n_boot=args.n_boot, emp=emp, prior_col=pcol)
+        boot = c1.cbf_slope_bootstrap(v_cohort, v_best, n_boot=args.n_boot, emp=emp, prior_col=pcol, rt_max=rt_max)
         lr, lr_sum = c1.cbf_slope_lr(boot)
         save(v_best, f"c1_{key}_best_fits.csv")
         save(v_bic, f"c1_{key}_bic_table.csv")
@@ -213,7 +231,7 @@ def analyze_robust(args, out, fig_dir, cohort, emp, shapes, subsets, save):
         save(v_sub, f"c1_{key}_subset_tests.csv")
         save(c1.winner_counts(v_bic), f"c1_{key}_winner_counts.csv")
         save(pd.DataFrame([{**v_noise, "decisive_threshold": v_thr, "rescored": rescored}]), f"c1_{key}_noise_floor.csv")
-        save(c1.parameter_table(v_best), f"c1_{key}_parameters.csv")
+        save(c1.parameter_table(v_best, rt_max=rt_max), f"c1_{key}_parameters.csv")
         save(c1.at_bound(v_best, bounds=WIDE_BOUNDS), f"c1_{key}_params_at_bounds.csv")
         save(v_pred, f"c1_{key}_cbf_predicted.csv")
         save(v_fit, f"c1_{key}_cbf_fit.csv")
@@ -237,7 +255,7 @@ def robust_report_lines(robust, prior_cmp) -> list:
                   "Positive dloglik = the ideal-observer (inferred) prior explains the choices better than the true block label.", "",
                   _md_table(prior_cmp, ".6g"), ""]
     for key, r in robust.items():
-        par = c1.parameter_table(r["best"])
+        par = c1.parameter_table(r["best"], rt_max=float(r["best"]["rt_max"].iloc[0]))
         mix_cols = [c for c in ("p_lapse", "p_lapse_side", "p_lapse_prior", "p_guess", "p_guess_width", "p_guess_prior") if c in par]
         n_seeds = int(r["fits"].groupby(c1.KEYS).size().max())
         lines += [f"## Robust C1 ({key}): {r['label']}", "",
@@ -278,7 +296,8 @@ def run_analyze_robust_only(args) -> None:
     emp = c1.empirical_cbf(cohort)
     save(emp, "c1_cbf_empirical.csv")
     robust, prior_cmp = analyze_robust(args, out, fig_dir, cohort, emp, None, subsets, save)
-    lines = [f"# C1 results (robust variants only): {len(present)} mice from {args.cohort}", ""]
+    lines = [f"# C1 results (robust variants only): {len(present)} mice from {args.cohort}, RT cutoff {args.rt_max} s"
+             + (" (truncation-aware likelihood)" if args.rt_max > 2.5 else ""), ""]
     lines += robust_report_lines(robust, prior_cmp)
     with open(os.path.join(out, "c1_report.md"), "w") as f:
         f.write("\n".join(lines))
@@ -434,7 +453,9 @@ def run_analyze(args) -> None:
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("command", choices=["fit", "rescore", "analyze", "all", "smoke"])
-    p.add_argument("--cohort", default=COHORT)
+    p.add_argument("--cohort", default=None, help=f"cohort table (default {COHORT}, or {COHORT_5P0} with --rt-max 5.0)")
+    p.add_argument("--rt-max", type=float, default=2.5, choices=[2.5, 5.0],
+                   help="RT cutoff; 5.0 uses the 5.0 s cohort and the truncation-aware likelihood (round 4)")
     p.add_argument("--extended", default=EXTENDED, help="cohort_extended.parquet (session order, feedback) for the inferred prior")
     p.add_argument("--out", default=OUT_DIR)
     p.add_argument("--fig-dir", default=None, help="figure directory (default results/figures/c1)")
@@ -450,6 +471,8 @@ def main(argv=None) -> None:
     p.add_argument("--n-rep", type=int, default=20, help="posterior-predictive replays per mouse in analyze")
     p.add_argument("--n-boot", type=int, default=200, help="parametric-bootstrap replays per (mouse, model) for the CBF-slope test")
     args = p.parse_args(argv)
+    if args.cohort is None:
+        args.cohort = COHORT_5P0 if args.rt_max > 2.5 else COHORT
     args.smoke = args.command == "smoke"
     if args.smoke:
         args.out = os.path.join(args.out, "_smoke")
@@ -457,7 +480,10 @@ def main(argv=None) -> None:
     if args.smoke:
         args.n_boot = 5
     if args.smoke:            # exercise every optional branch of the analysis too
-        for variant in ("main", "no_history", "joint", "wide_bounds", "lapse", "robust", "fastguess", "robust_tau"):
+        smoke_variants = ("main", "no_history", "joint", "wide_bounds", "lapse", "robust", "fastguess", "robust_tau")
+        if args.rt_max > 2.5:     # round 4 runs only the robust variants at 5.0 s (robust-only analysis path)
+            smoke_variants = ("robust", "fastguess")
+        for variant in smoke_variants:
             args.variant = variant
             run_fit(args)
             if variant in ROBUST_VARIANTS or variant in EXTRA_VARIANTS:

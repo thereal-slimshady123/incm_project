@@ -1,0 +1,385 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{cite}
+\graphicspath{{./}}
+
+\newcommand{\dbic}{\Delta\mathrm{BIC}}
+
+\begin{document}
+
+\title{How an Uncued, Inferred Prior Enters Evidence Accumulation in Mouse Perceptual Choice}
+
+\author{\IEEEauthorblockN{Parth Dhodapkar}
+\IEEEauthorblockA{Roll No.\ 2024111009\\
+IIIT Hyderabad}
+\and
+\IEEEauthorblockN{Joshua Koilpillai}
+\IEEEauthorblockA{Roll No.\ 2024101128\\
+IIIT Hyderabad}}
+
+\maketitle
+
+\begin{abstract}
+When an animal has learned that one answer is more likely, how does that expectation change the way it decides? In
+the drift diffusion model (DDM), noisy evidence is added up until the total reaches a threshold, and a prior can enter
+in three ways. The total can start closer to the expected answer (M1), the evidence can be tilted toward it by a fixed
+amount (M2), or the tilt can grow as the decision goes on (M3). Priors announced in advance move the starting point in
+humans. We asked what happens when the prior must instead be inferred. We fitted all three models to
+245{,}321 decisions made by 10 mice in an International Brain Laboratory (IBL) task in which one side is more likely
+during unsignalled blocks of trials, after checking on simulated data that the models could be told
+apart. The starting-point model fitted worse than the fixed tilt in 9 or 10 of the 10 mice in every version of
+the analysis, and in 10 held-out mice. The fixed and growing tilt tied on overall fit, but the way the
+prior's effect changed with response time favoured the fixed tilt in all 10 mice, and the fixed tilt fitted
+better in 8 or 9 of the 10 new mice. Choices followed a Bayesian estimate of the block better than
+the true block. We found no sign of urgency, and the strong prior effect on the fastest responses came from quick
+guesses toward the expected side.
+\end{abstract}
+
+\begin{IEEEkeywords}
+drift diffusion model, prior expectation, evidence accumulation, decision making, mouse behaviour, model comparison
+\end{IEEEkeywords}
+
+\section{Introduction and Literature Survey}
+Deciding whether a faint pattern on a screen is on the left or the right takes time: each moment of looking adds a
+little evidence, some of it misleading. A widely used
+account of such decisions is that the brain keeps a running total of this evidence and commits to an answer once the
+total reaches a threshold, or \emph{bound}, for one side. The drift diffusion model (DDM) puts this into maths
+\cite{ratcliff1978,ratcliff2008}. The average rate at which evidence comes in is called the \emph{drift}. It is large
+for an easy stimulus and close to zero for a hard one. Noise makes the total wander, so the same stimulus can lead to
+different answers and different response times (RTs). With few parameters the DDM fits accuracy, RTs and the
+trade-off between them, and it is the optimal strategy for choosing between two options \cite{bogacz2006}.
+
+Now suppose you also know that the pattern is usually on the right. This knowledge is called a \emph{prior}, and it
+can enter the DDM in three places (Fig.~\ref{fig:concept}, left). In model M1 the running total starts closer to the
+``right'' bound, like a head start in a race. In M2 the evidence is tilted toward ``right'' by a fixed amount, called
+a \emph{drift bias}. In M3 the tilt is small at first and grows the longer the decision takes, as Hanks et al.\ found
+in monkeys \cite{hanks2011}. All three make the expected answer more likely overall, so the choices alone tell them
+apart poorly. They differ in \emph{when} the prior has its effect, which we measure with the \emph{conditional bias
+function} (CBF) \cite{white2014}. We take the hard trials (contrast at most 12.5\%), where the prior matters most, and
+sort them by RT into five equal groups, from the fastest fifth to the slowest. In each group we compute
+the prior effect $\Delta P(\text{right}) = P(\text{right}\mid\text{right block}) - P(\text{right}\mid\text{left
+block})$, which is 0 if the block makes no difference. Because the grating itself appears on the block's side 80\% of
+the time, we compute this separately at each contrast and average, so that the stimulus is not mistaken for the prior.
+The CBF is this prior effect plotted against the RT group.
+
+Each model predicts its own CBF shape (Fig.~\ref{fig:concept}, right). In M1 the head start is a fixed distance. A
+fast decision is one in which the running total reached a bound after little noise had built up, so the head start is
+a large part of the distance travelled and decides most of these choices. By the time of a slow decision the noise has
+spread the total out by much more than the head start (the spread grows with the square root of time), so the
+starting position has been largely forgotten. M1 therefore predicts a CBF that falls with RT. In M2 the tilt is the
+same at every moment. A classic property of the DDM is that when the drift is constant and the total starts midway
+between the bounds, the time a decision takes carries no information about which bound it reaches. The chance of
+choosing the expected side is then the same for fast and slow decisions, and the CBF is flat. (Trial-to-trial
+variability in the drift makes it fall slightly, because slow decisions are more often those in which the evidence
+happened to be weak.) In M3 the tilt is weak at first and strong later, so slow decisions are made while the tilt is
+strong and the CBF rises.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figs/concept_models.pdf}
+\caption{The three ways a prior can enter the DDM. Left: the average path of the running total on a trial with no
+useful visual evidence, when the prior favours ``right''. M1 starts higher, M2 climbs at a steady rate and M3
+climbs slowly at first and then faster. Right: what each model predicts for the conditional bias function, i.e.\ the
+extra probability of choosing the expected side, for fast to slow responses (simulated).}
+\label{fig:concept}
+\end{figure}
+
+Earlier work suggests the answer depends on where the prior comes from. When people are told in advance which side is
+more likely, the starting point moves \cite{mulder2012,hellmann2026}. When the bias comes from the previous choice,
+it acts mostly on the drift, in humans and in rodents \cite{urai2019,fernandez2025}. Most regularities in daily life
+are neither announced nor a copy of the last choice, though. They have to be learned from experience. The IBL task
+\cite{ibl2021} provides a large dataset of exactly this kind. A mouse turns a small wheel to report whether a striped
+pattern (a grating) appeared on the left or the right of a screen. The side is drawn in blocks of trials, and within
+a block one side appears 80\% of the time. Nothing tells the mouse which block it is in. Findling et al.\
+\cite{findling2023} showed that mice learn the block and that it can be read out from activity across the brain, but
+they described choices with regression models that have no accumulation process. Fernandez, Fengler and Urai
+\cite{fernandez2025} did fit DDMs to IBL mice, but left out the biased blocks on purpose. A second open question is
+\emph{urgency}: whether animals lower their bounds as time passes, so that they eventually answer even with little
+evidence. Such \emph{collapsing bounds} have been reported in rodents in other tasks \cite{chakravarty2024}, other
+explanations can mimic them \cite{hawkins2015}, and as far as we know they have not been tested in the wheel task.
+
+\section{Problem Statement}
+Our main question (C1) is which of M1, M2 and M3 best describes how the unannounced block prior enters the decisions
+of IBL mice, after allowing for the separate pull of the previous choice. The second question (C2) is whether the
+mice show urgency, tested by comparing collapsing bounds with fixed ones, and whether the answer to C1 changes when the
+bounds may collapse. Following Wilson and Collins \cite{wilson2019}, we did not fit any real data until we had shown
+on simulated data that the fitting code recovers known parameters and identifies the right model.
+
+\section{Proposed Solution: Methods}
+\subsection{Data}
+We downloaded trials from the public IBL database. We kept sessions of the standard biased-block task with at least
+400 trials, both block types, and at least 80\% correct on easy trials, and we kept mice with five or more such
+sessions. Ranking mice by the number of usable trials and taking at most two per lab gave 10 mice from 6 labs and 371
+sessions. The RT is the time from the appearance of the grating to the moment the wheel turn crosses the response
+threshold. We dropped the unbiased trials at the start of each session and every trial with an RT under 0.1\,s
+(too fast to be a response to the grating). Our first fits also dropped RTs over 2.5\,s, leaving 229{,}140 trials.
+Our final fits kept RTs up to 5.0\,s, leaving 245{,}321. For every trial we stored the grating's contrast $c$ (signed:
+negative for left, positive for right; higher means easier to see), the block ($+1$ for a right block, $-1$
+for a left one), the previous choice, the choice and the RT. The next 10 mice in the ranking formed a
+\emph{replication cohort}, which we did not look at until the analysis was settled.
+
+\subsection{Model family}
+The running total $x$ changes as $dx=v(t)\,dt+dW$, where $v$ is the drift and $dW$ is random noise. We simulated
+this in steps of 2\,ms. A response is made when $x$ reaches $+a$ (right) or $-a$ (left), and the RT is the time this
+takes plus a fixed delay $t_0$ for seeing and moving. All models share the same drift,
+\begin{equation}
+v = k\,\mathrm{sign}(c)|c|^{\beta} + v_0 + v_h\,y_{t-1} + \text{noise}.
+\end{equation}
+The first term is the visual evidence, which grows with contrast ($k$ and $\beta$ set how fast). $v_0$ is a fixed
+preference for one side, and $v_h$ is the pull of the previous choice $y_{t-1}$. The noise term lets the drift vary a
+little from trial to trial, and the starting point also varies a little. Each model then adds the prior in its own
+way:
+\begin{align}
+\text{M1:}\;& x(0)=a\,z\,\pi &&\text{(head start)} \\
+\text{M2:}\;& v \leftarrow v + v_b\,\pi &&\text{(fixed tilt)} \\
+\text{M3:}\;& v(t) \leftarrow v + \pi\,b_{\max}\,\tfrac{t}{t+\tau_b} &&\text{(growing tilt)}
+\end{align}
+Here $\pi$ is the prior: the block label ($\pm1$) in the first fits, and the ideal observer's belief in the final
+ones (Section~III-E). In M3 the tilt rises from zero toward $b_{\max}$, and $\tau_b$ sets how fast. If $\tau_b$ is very small the tilt is
+at full strength almost at once and M3 becomes M2, so M3 can only fit better than M2 if the tilt really is still
+growing during the decision. For C2 we also let the bound shrink over time, $a(t)=a\exp[-(t/\lambda)^{\gamma}]$
+(a Weibull collapse). A very large $\lambda$ means no collapse, so the fixed bound is a special case of this model.
+
+\subsection{Fitting}
+The DDM's predictions for our setup cannot be written down as a formula, so we simulated them. For a candidate set of
+parameters we simulated thousands of trials, compared the simulated RT distributions with the mouse's (separately for
+each combination of contrast, block and choice, in five RT bins), and computed how probable the mouse's data were
+under the model \cite{heathcote2002}. A search algorithm (Nelder--Mead) then adjusted the parameters to make the data
+as probable as possible. To compare models we used the Bayesian information criterion (BIC), which rewards a good fit
+and penalises extra parameters. Lower is better, and we report $\dbic$ relative to M2, so a positive number means M2
+is better. Because the predictions come from simulation, refitting the same data gives a slightly different BIC each
+time. We measured this noise by fitting each mouse and model from 2 to 6 random starting seeds, and we called a single
+mouse's result \emph{decisive} only if the difference was more than 2.8 times that noise. To ask whether one model
+wins consistently across mice, we used a Wilcoxon signed-rank test with Holm's correction for running several tests.
+
+\subsection{Checking the method on simulated data}
+For \emph{parameter recovery} we picked 100 random parameter sets per model, simulated 200 to 2000 trials from each,
+fitted the model again and checked whether the fitted values matched the true ones. For \emph{model recovery} we
+simulated 50 datasets from each of M1, M2 and M3 and checked whether BIC picked the model that generated them. We later
+repeated this using the mice's real trial sequences and their fitted parameters.
+
+\subsection{Making the model more realistic}
+Mice sometimes respond without really
+using the grating. We modelled these \emph{lapses} as random responses that could still lean toward the block's side.
+The mice never see the true block, so instead of the block label we used the belief of an \emph{ideal observer}, a
+Bayesian model that knows the task's rules, sees the same stimuli as the mouse and estimates which block is active
+\cite{findling2023}. Its belief that the block favours the right, rescaled to run from $-1$ to $+1$ and grouped into
+four levels for the likelihood, replaced the block label as $\pi$ (so the fitted prior parameters are not comparable
+with those of the first fits). We
+added very fast \emph{guesses}, made before the grating can be processed, which could also lean toward the block. We
+refitted M3 with more values of $\tau_b$ so that it was not at a disadvantage, and we re-scored every fitted model with
+the same random numbers so that models were compared on equal terms. Finally, we built a test of CBF shape. For each
+mouse we simulated 200 copies of the experiment from the fitted M2 and from the fitted M3, measured the CBF slope in
+each copy, and asked which model makes the mouse's actual slope more likely.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figs/cbf_overlay_robust_5p0.pdf}
+\caption{Conditional bias functions (CBFs) in the final analysis (ideal-observer prior, lapses, RTs up to 5.0\,s).
+The y-axis is how much more often the mice chose ``right'' in right blocks than in left blocks; the x-axis splits
+responses into five equal groups from fastest to slowest. Black: mice, mean $\pm$ SEM. First panel: average model
+predictions; next three panels: each model with one thin line per mouse. M1 (blue) predicts too little bias, M3 (red)
+predicts a bias that rises with RT, which the mice do not show, and M2 (green) is flat and closest to the data,
+except in the fastest group. Last panel: average predictions after adding fast guesses that can lean toward the block
+(Section~IV-E); all three models now come close to the fastest group.}
+\label{fig:cbf}
+\end{figure*}
+
+\section{Results}
+\begin{table*}[t]
+\centering
+\caption{Summary of C1 for every version of the analysis. Each $\dbic$ entry is the mean over mice relative to M2
+(positive means M2 fits better), with the 95\% confidence interval and the number of mice in which M2 fits better.
+The last column counts the mice in which the CBF-shape test prefers M2 to M3.}
+\label{tab:c1}
+\setlength{\tabcolsep}{8pt}
+\small
+\begin{tabular}{lccc}
+\toprule
+Version of the analysis & M1 vs.\ M2 & M3 vs.\ M2 & CBF test, M2 over M3\\
+\midrule
+\multicolumn{4}{l}{\emph{RTs up to 2.5\,s}}\\
+First fits (true block label) & $+369$ [165,597] 10/10$^{**}$ & $+1$, 6/10 n.s. & 8/10$^\dagger$\\
+Ideal-observer prior and lapses & $+320$ [114,550] 9/10$^{*}$ & $+5$, 4/10 n.s. & 10/10$^{**}$\\
+Same, more $\tau_b$ values for M3 & $+320$ [114,550] 9/10$^{*}$ & $-33$, 3/10 n.s. & 10/10$^{**}$\\
+Same, plus fast guesses & $+224$ [98,380] 9/10$^{**}$ & $-19$, 5/10 n.s. & 4/10 n.s.\\
+Replication (10 new mice) & $+435$ [235,655] 10/10$^{**}$ & $+131$ [26,243] 8/10$^{*}$ & 10/10$^{**}$\\
+\midrule
+\multicolumn{4}{l}{\emph{RTs up to 5.0\,s (final analysis)}}\\
+Ideal-observer prior and lapses & $+346$ [151,556] 9/10$^{*}$ & $+75$ [$-96$,248] 5/10 n.s. & 10/10$^{**}$\\
+Same, plus fast guesses & $+222$ [78,395] 9/10$^{*}$ & $-7$ [$-157$,117] 6/10 n.s. & 7/10 n.s.\\
+Replication (10 new mice) & $+435$ [254,626] 10/10$^{**}$ & $+102$ [$-1$,215] 9/10$^\ddagger$ & 10/10$^{**}$\\
+\bottomrule
+\end{tabular}\\[2pt]
+{\footnotesize $^{*}p<0.05$, $^{**}p<0.01$, Wilcoxon test across mice with Holm's correction; n.s.: not
+significant. $^\dagger$Mice in which M2's CBF is closer to the data than M3's. $^\ddagger$Sign test $p=0.02$,
+Wilcoxon $p=0.065$.}
+\end{table*}
+
+\subsection{The method works, with one known weak spot}
+M1 and M2 were recovered well. Every parameter's fitted value correlated with its true value at $r>0.8$, and the
+prior parameters $z$ and $v_b$ at $r\ge0.98$. In M3, the strength $b_{\max}$ was recovered ($r=0.82$--$0.87$ with 500
+or more trials), but the time constant $\tau_b$ was not ($r\le0.32$), so we fix $\tau_b$ at a few values and keep the
+best. In model recovery, BIC picked the true model 94\% of the time for M1 and 90\% for M2 but only 68\% for M3. The
+failures were weak M3 effects, which look almost the same as M2, and M1 and M3 were never confused. With the mice's
+own trial sequences and fitted parameters, recovery was 100\%, 90\% and 80\% for M1, M2 and M3. So we expected M1
+vs.\ M2 to be an easy comparison and M2 vs.\ M3 a hard one.
+
+\subsection{The mice use the block, as an ideal observer would}
+The block shifts the mice's choices strongly (Fig.~\ref{fig:behaviour}). When the grating has zero contrast, the mice
+choose ``right'' 37 percentage points more often in right blocks than in left blocks, and they are 94\% correct on
+easy trials. No mouse had a CBF that rose with RT; four had one that fell and six a flat one. The ideal observer's
+estimate of the block predicted the choices better than the true block label in all 10 mice and in all 10 replication
+mice. After a block switch the mice keep favouring the old side for a while, as the ideal observer does, while the
+true label switches at once.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figs/psychometric_chronometric.pdf}
+\caption{Left: probability of choosing ``right'' against contrast, separately for right blocks (blue) and left blocks
+(red). Right: response time against contrast. Mean $\pm$ SEM over mice, thin lines are single mice. The block shifts
+choices at every contrast, most of all when the grating is hard to see.}
+\label{fig:behaviour}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figs/delta_bic_robust_5p0.pdf}
+\caption{Model comparison for each mouse in the final analysis. Left: $\dbic$ of M1 (blue) and M3 (red) relative to
+M2; above zero means M2 fits better. Differences inside the grey band ($|\Delta|<323$) are within fitting noise.
+Right: how many mice each model fits best, and in how many the win is decisive.}
+\label{fig:dbic}
+\end{figure}
+
+\subsection{C1: the prior is not a head start}
+Table~\ref{tab:c1} collects every version of the analysis. M1 fitted worse than M2 in all of them, by 222 to 435 BIC
+points on average and in 9 or 10 of the 10 mice. In the final analysis M1 was worse in 9 mice and was never the best
+model (Fig.~\ref{fig:dbic}). When M1 was fitted freely, its head start $z$ stayed small: $|z|\le0.1$ of the bound
+in every mouse in the first fits, and a median of 0.05 (at most 0.19) in the final ones. Forcing a real head start
+($z$ of 0.15 to 0.45) made the fit much worse, so this was not a failure of the search. M1 also lost without the previous-choice term, with wider parameter limits, and with
+collapsing bounds. A model with both a head start and a fixed tilt put the head start near zero and lost to M2 in 9 of
+10 mice.
+
+\subsection{C1: a fixed tilt fits better than a growing one}
+As the recovery study predicted, BIC could not separate M2 and M3 in the main cohort. The CBF was more informative.
+M3 predicts a prior effect that rises with RT, and the mice never show this (Fig.~\ref{fig:cbf}). The CBF-shape test
+preferred M2 in all 10 mice, in the first analysis and again in the final one. In the replication mice, M3 also had a
+worse BIC than M2 in 8 of 10 mice ($p=0.037$).
+
+These first fits ignored responses slower than 2.5\,s, which removed 6--23\% of each mouse's trials. That is a
+problem for M3, because slow trials are exactly where a growing tilt should show. We therefore refitted all three
+models on responses up to 5.0\,s, using a likelihood that accounts for the cutoff. Nothing changed. M3 and M2 still
+tied on BIC in the main cohort, the CBF test still preferred M2 in all 10 mice, and in the replication mice M3 was
+worse in 9 of 10. M3's time constant $\tau_b$ settled at the smallest value we allowed (0.15\,s) in 7 of 10 mice,
+which makes it behave like M2. The raw data agree. On hard trials (contrast at most 12.5\%) the prior effect was 0.51
+for the fastest responses and fell to 0.23 for responses between 2.5 and 5\,s (0.52 to 0.25 in the replication mice),
+the opposite of a growing tilt.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figs/tail_diagnostics_5p0.pdf}
+\caption{Slow responses (RTs up to 5.0\,s). Left to right: fraction of responses slower than $t$, response rate,
+and accuracy against RT, for the mice and for M2 with fixed and collapsing bounds (the model curves overlap). The mice
+make more slow responses than the models, and these are more accurate.}
+\label{fig:tail}
+\end{figure}
+
+\subsection{The fastest responses: guesses that follow the block}
+No model reproduced the fastest group of responses, where the prior effect in the data was 0.34 against 0.24 for M2.
+The lapses explained part of this. They made up 5--29\% of trials depending on the mouse, and in every fit they leaned
+toward the block's side. When we also allowed fast guesses that could follow the block (6--25\% of trials), all three
+models came close to the data in that group (Fig.~\ref{fig:cbf}, last panel). M1 still lost (by 222 BIC points), but the CBF test
+no longer clearly separated M2 and M3 (7 mice against 3, $p=0.19$). Our reading is that the strong bias on the
+fastest responses comes from quick guesses toward the expected side, not from a head start in the accumulation. Once
+those guesses are modelled, what remains is a nearly flat CBF, which is what M2 predicts but is not enough on its own
+to rule out M3.
+
+\subsection{C2: no sign of urgency}
+With RTs up to 5.0\,s, every mouse's collapsing-bound fit ended at the no-collapse limit, and the fixed bound had the
+lower BIC in 9 of 10 mice (by 12 points on average, about the penalty for the two extra parameters; $p=0.049$). With
+the 2.5\,s cutoff there was no difference ($p=1.0$), but simulations showed that this shorter window is unreliable. With
+2.5\,s, data generated with a fixed bound were wrongly labelled as collapsing in 25--75\% of simulated datasets. With
+5.0\,s this never happened, and real collapses were detected 12 times out of 12. A collapse that starts before about
+3\,s made the fit much worse. The slow responses also argue against urgency (Fig.~\ref{fig:tail}). The mice make 2.9
+times more very slow responses than the model predicts (10 of 10 mice), and these slow responses are 17 percentage
+points more accurate (9 of 10). Urgency would do the opposite: fewer slow responses, closer to guessing. Finally,
+allowing collapsing bounds did not change C1. M1 lost by 322 BIC points with collapsing bounds and 318 with fixed
+ones, M3 and M2 stayed tied, and the per-mouse results under the two kinds of bound were almost identical (correlation
+0.93--0.96).
+
+\section{Discussion}
+In every analysis, the unannounced block prior did not act as a head start for the accumulation. This differs from
+announced priors in humans, which do move the starting point \cite{mulder2012}, and resembles the way the previous
+choice tilts the drift in the same mice \cite{urai2019,fernandez2025}. One explanation is that a prior learned
+gradually from experience works like a steady reweighting of the incoming evidence, while a prior given as an
+instruction can be applied as a head start before the stimulus appears. Behavioural data alone cannot show the
+mechanism, though. The prior also acted outside the accumulation, through lapses and fast guesses that leaned toward
+the expected side. This fits with Findling et al.\ \cite{findling2023}, who found the block represented in many
+brain areas.
+
+The choice between a fixed tilt and a growing tilt is less settled. M2 is favoured by the CBF shape and by BIC in the
+replication cohort, but in the main cohort BIC gives a tie, and once fast guesses are modelled the CBF no longer
+separates the two clearly. Keeping the slow trials was the most direct test of M3, because a growing tilt should be
+largest there. Instead, the prior's effect was smallest on those trials, and M3 fitted best when it behaved like M2.
+Since the recovery study showed that this pair is hard to tell apart, we call M2 the better-supported model, not a
+proven one. For C2 we found no urgency. The slow, accurate responses suggest that the mice sometimes pause or wait
+before responding, and our model has no process for this; we see that as its biggest gap. The simulated likelihood is
+also noisy (86 to 250 BIC points per fit), so we only draw conclusions at the group level. Finally, we used behaviour
+only, with no recordings of brain activity.
+
+\section{Novelty and Contribution}
+We are not aware of an earlier accumulation-model analysis of the IBL biased blocks, which Fernandez et al.\
+\cite{fernandez2025} left out and Findling et al.\ \cite{findling2023} studied with regression models. We showed that
+the starting-point account, which holds for announced priors \cite{mulder2012}, fails for a learned prior, and we
+tested the growing bias of Hanks et al.\ \cite{hanks2011} in mice, including on the slow responses where it should be
+strongest. We used an ideal observer's estimate of the block as the prior, which explains choices better in every
+mouse. We validated the pipeline on simulated data and on the mice's own trial sequences \cite{wilson2019} and report
+where it falls short (68\% recovery for M3, an unrecoverable $\tau_b$, a trade-off between head start and tilt). We
+turned the CBF of White and Poldrack \cite{white2014} into a per-mouse statistical test, tested collapsing bounds with
+a likelihood that accounts for the RT cutoff and a measured false-alarm rate \cite{hawkins2015,chakravarty2024}, and
+repeated the main analysis in 10 new mice. All of our code is public.
+
+\section{Individual Contributions}
+\textbf{Parth Dhodapkar (Track A, modelling and validation)} wrote the proposal and the two-track plan, including the
+data format that both tracks used. He implemented the DDM simulator for M1--M3 with fixed and collapsing bounds, its
+CPU and GPU versions, the fitting objective, the search with shared random numbers, and the parameter- and
+model-recovery code. For C1 he built the later, more realistic analysis: the ideal-observer prior, the lapse and
+fast-guess processes, re-scoring on shared random numbers, the CBF-shape test, the refit with more $\tau_b$ values,
+model recovery on the real trial sequences, the replication run and the final refit with RTs up to 5.0\,s. He ran the
+large fitting jobs on the Ada cluster.
+
+\textbf{Joshua Koilpillai (Track B, data and empirical analysis)} built the IBL data pipeline: download, session
+quality checks, cohort selection, the RT definition, preprocessing and the replication cohort. He wrote the
+behavioural analysis code (choice and RT curves, the CBF with bootstrap error bars, per-mouse profiles, slow-response
+measures and tests on synthetic data) and the empirical baseline notebook. He adapted the fitter to the real mice
+(contrast exponent, trial-to-trial variability, side preference), ran and analysed the first C1 fits and their
+checks (no previous-choice term, wider limits, combined model), and carried out all of C2: the collapsing-bound fits,
+the likelihood that accounts for the RT cutoff, the C2 simulations, the collapse-time analysis and the comparison of
+C1 under both kinds of bound.
+
+Both of us interpreted the results and wrote the report and slides. This is our INCM course project (Evidence
+Accumulation, Q27). All code, processed data, fitted parameters and figures are available at \url{https://github.com/thereal-slimshady123/incm_project}.
+
+\begin{thebibliography}{99}
+\bibitem{ratcliff1978} R.~Ratcliff, ``A theory of memory retrieval,'' \emph{Psychol. Rev.}, vol.~85, no.~2, pp.~59--108, 1978.
+\bibitem{ratcliff2008} R.~Ratcliff and G.~McKoon, ``The diffusion decision model: Theory and data for two-choice decision tasks,'' \emph{Neural Comput.}, vol.~20, no.~4, pp.~873--922, 2008.
+\bibitem{bogacz2006} R.~Bogacz, E.~Brown, J.~Moehlis, P.~Holmes, and J.~D.~Cohen, ``The physics of optimal decision making,'' \emph{Psychol. Rev.}, vol.~113, no.~4, pp.~700--765, 2006.
+\bibitem{hanks2011} T.~D.~Hanks, M.~E.~Mazurek, R.~Kiani, E.~Hopp, and M.~N.~Shadlen, ``Elapsed decision time affects the weighting of prior probability in a perceptual decision task,'' \emph{J. Neurosci.}, vol.~31, no.~17, pp.~6339--6352, 2011.
+\bibitem{white2014} C.~N.~White and R.~A.~Poldrack, ``Decomposing bias in different types of simple decisions,'' \emph{J. Exp. Psychol. Learn. Mem. Cogn.}, vol.~40, no.~2, pp.~385--398, 2014.
+\bibitem{mulder2012} M.~J.~Mulder, E.-J.~Wagenmakers, R.~Ratcliff, W.~Boekel, and B.~U.~Forstmann, ``Bias in the brain: A diffusion model analysis of prior probability and potential payoff,'' \emph{J. Neurosci.}, vol.~32, no.~7, pp.~2335--2343, 2012.
+\bibitem{hellmann2026} S.~Hellmann and C.~Forster, ``Two paths to bias,'' \emph{Comput. Brain Behav.}, 2026, doi:10.1007/s42113-026-00331-6.
+\bibitem{urai2019} A.~E.~Urai, J.~W.~de~Gee, K.~Tsetsos, and T.~H.~Donner, ``Choice history biases subsequent evidence accumulation,'' \emph{eLife}, vol.~8, e46331, 2019.
+\bibitem{fernandez2025} K.~Fernandez, A.~Fengler, and A.~E.~Urai, ``Choice history biases evidence accumulation,'' \emph{bioRxiv}, 2025, doi:10.1101/2025.08.22.671879.
+\bibitem{ibl2021} International Brain Laboratory, ``Standardized and reproducible measurement of decision-making in mice,'' \emph{eLife}, vol.~10, e63711, 2021.
+\bibitem{findling2023} C.~Findling \emph{et al.}, ``Brain-wide representations of prior information in mouse decision-making,'' \emph{bioRxiv}, 2023, doi:10.1101/2023.07.04.547684.
+\bibitem{chakravarty2024} S.~Chakravarty \emph{et al.}, ``A cross-species framework for investigating perceptual evidence accumulation,'' \emph{bioRxiv}, 2024, doi:10.1101/2024.04.17.589945.
+\bibitem{hawkins2015} G.~E.~Hawkins, B.~U.~Forstmann, E.-J.~Wagenmakers, R.~Ratcliff, and S.~D.~Brown, ``Revisiting the evidence for collapsing boundaries and urgency signals in perceptual decision-making,'' \emph{J. Neurosci.}, vol.~35, no.~6, pp.~2476--2484, 2015.
+\bibitem{wilson2019} R.~C.~Wilson and A.~G.~E.~Collins, ``Ten simple rules for the computational modeling of behavioural data,'' \emph{eLife}, vol.~8, e49547, 2019.
+\bibitem{heathcote2002} A.~Heathcote, S.~Brown, and D.~J.~K.~Mewhort, ``Quantile maximum likelihood estimation of response time distributions,'' \emph{Psychon. Bull. Rev.}, vol.~9, no.~2, pp.~394--401, 2002.
+\end{thebibliography}
+
+\end{document}

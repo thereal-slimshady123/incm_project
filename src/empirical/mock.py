@@ -2,8 +2,8 @@
 Synthetic mock-data generator with KNOWN ground truth for the Track B test harness.
 Track B (Joshua Koilpillai).
 
-Independent of Track A's DDM simulator on purpose (plan §1: Track B needs 0 simulation-engine
-code): trials follow the IBL block structure and the §3.1 schema exactly, but choices come from
+Independent of Track A's DDM simulator on purpose (plan Section 1: Track B needs 0 simulation-engine
+code): trials follow the IBL block structure and the Section 3.1 schema exactly, but choices come from
 a lapse-corrected logistic whose parameters, block-prior bias and *RT-dependence of the bias*
 are set by the caller. The harness can therefore check that the empirical tools recover the
 truth, and that the CBF shape classifier labels falling / flat / rising bias correctly.
@@ -44,7 +44,7 @@ def make_mock_trials(
     seed: Optional[int] = None,
 ) -> pd.DataFrame:
     """
-    Generate a §3.1 trial table with known psychometric / bias parameters.
+    Generate a Section 3.1 trial table with known psychometric / bias parameters.
 
     Parameters
     ----------

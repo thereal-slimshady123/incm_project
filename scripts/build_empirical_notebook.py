@@ -12,15 +12,15 @@ md(r"""
 # Track B — Empirical Baseline: IBL Mouse Behaviour in Biased Blocks
 **Author:** Joshua Koilpillai (2024101128) · **Project:** How does an uncued, inferred prior enter the decision process? (INCM)
 
-Week 2 deliverable (plan §4, Track B): empirical **psychometric** and **chronometric** curves, the diagnostic
+Week 2 deliverable (plan Section 4, Track B): empirical **psychometric** and **chronometric** curves, the diagnostic
 **Conditional Bias Function (CBF)**, and a **heterogeneity profile** for the 10 IBL mice built in Week 1, plus a
-validation of the tools on synthetic mock data and on Track A's simulator (§3.1 contract).
+validation of the tools on synthetic mock data and on Track A's simulator (Section 3.1 contract).
 
 **Conventions** (Week 1): `prior = +1` right-biased block (P(left stimulus) = 0.2); `choice = +1` Right response;
 `contrast` signed (+ = right); **`rt = response_times − stimOn`** (stimulus onset to wheel-threshold crossing), kept in [0.1, 2.5] s.
 
 > **RT definition (changed after the Week 2 audit).** The Week 1 cohort used `firstMovement − stimOn`. That value is ≤ 0.1 s on
-> ~45% of responded trials (anticipatory wheel movement), so the 0.1 s filter discarded nearly half of the data and — as §4.2
+> ~45% of responded trials (anticipatory wheel movement), so the 0.1 s filter discarded nearly half of the data and — as Section 4.2
 > shows — those trials carry more of the prior, which distorted the CBF. The contract `rt` is now the response time; the
 > first-movement time is kept as `rt_firstmove` for sensitivity analyses. Same 10 mice, many more trials.
 
@@ -151,7 +151,7 @@ within-mouse **RT quintiles**. Predicted shapes: **M1 starting point → falling
 *Design note.* In the IBL task 80% of stimuli appear on the block's likelier side, so the raw difference mixes stimulus statistics
 with the mouse's bias. The CBF is therefore computed **within each signed contrast** and averaged with inverse-variance weights,
 on ambiguous stimuli (|contrast| ≤ 0.125) by default. A per-mouse shape label needs the (session-level) bootstrap CI of the slope to exclude 0
-**and** |slope| ≥ 0.03 per bin (calibrated so that Track A's pure drift-bias model M2, slope ≈ −0.027, is labelled flat; see §6.1).
+**and** |slope| ≥ 0.03 per bin (calibrated so that Track A's pure drift-bias model M2, slope ≈ −0.027, is labelled flat; see Section 6.1).
 """)
 code(r"""
 curves, slopes = cbf_by_subject(ext, n_boot=N_BOOT, seed=7, cluster_col=CL)
@@ -285,8 +285,8 @@ prof[["subject_id", "n_trials", "sigma", "gamma", "lam", "gamma_block_diff", "la
 """)
 
 md(r"""
-## 6. Tool validation on synthetic mock data (plan §4, Week 2 task 4)
-`src.empirical.mock` generates §3.1 tables with **known** psychometric parameters, prior strength and RT-dependence of the bias —
+## 6. Tool validation on synthetic mock data (plan Section 4, Week 2 task 4)
+`src.empirical.mock` generates Section 3.1 tables with **known** psychometric parameters, prior strength and RT-dependence of the bias —
 independently of Track A's simulator. The tools must recover the truth. The automated version of these checks lives in
 `tests/test_empirical.py` (`pytest tests/test_empirical.py`), which also feeds the tools shuffled / extra-column / categorical
 variants, single-block tables, Track A simulator output and the real cohort, and checks they reject schema-violating tables.

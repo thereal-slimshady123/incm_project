@@ -67,7 +67,7 @@ def mouse_profile(
     cluster_col: Optional[str] = None,
 ) -> pd.DataFrame:
     """
-    One row of behavioural metrics per mouse (`subject_id`) from a §3.1 trial table.
+    One row of behavioural metrics per mouse (`subject_id`) from a Section 3.1 trial table.
 
     `prev_choice` is used for the history metrics if present. Bootstrap intervals are included
     for the prior shift and the CBF slope (session-level resampling if `cluster_col` is given).

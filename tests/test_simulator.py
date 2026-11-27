@@ -194,7 +194,7 @@ def test_smoothed_qmp_is_continuous_in_t0():
 
 
 def test_fit_ddm_runs_and_returns_contract():
-    """fit_ddm must run end to end and return the §3.2 result fields (smoke test, few iterations)."""
+    """fit_ddm must run end to end and return the Section 3.2 result fields (smoke test, few iterations)."""
     params = {"a": 1.1, "t0": 0.22, "k": 2.8, "v_b": 0.5, "v_h": 0.3}
     data = simulate_ddm(params, model_type="M2", n_trials=300, seed=6)
     for model_type in ("M1", "M2", "M3", "JOINT"):

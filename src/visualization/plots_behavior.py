@@ -2,7 +2,7 @@
 Behavioural plots for the empirical (Track B) analyses: psychometric / chronometric curves,
 Conditional Bias Functions and mouse heterogeneity. Joshua Koilpillai.
 
-All functions take any §3.1 trial DataFrame (or the tables produced by `src.empirical`),
+All functions take any Section 3.1 trial DataFrame (or the tables produced by `src.empirical`),
 return the matplotlib Figure, and optionally save it. They never change global matplotlib
 settings (a local `rc_context` is used) and are backend-agnostic.
 """

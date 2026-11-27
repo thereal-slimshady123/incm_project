@@ -1,0 +1,12 @@
+subject_id,model,param,value,bound
+CSHL045,M1,s_z,1.1984435636608477,upper
+CSHL045,M2,s_z,1.1833210946456476,upper
+CSHL045,M3,s_z,1.2,upper
+KS019,M1,s_z,0.0007499151177662049,lower
+KS021,M3,b_max,2.4710491183869268,upper
+NYU-01,M1,s_z,1.1999720713027757,upper
+NYU-01,M2,s_z,1.182721489143076,upper
+NYU-01,M3,s_z,1.2,upper
+ZM_1743,M1,s_z,1.181206192416816,upper
+ZM_1743,M3,s_z,1.1980538607728297,upper
+ibl_witten_07,M2,s_z,1.2,upper

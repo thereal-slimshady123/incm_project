@@ -3,7 +3,7 @@ Drift Diffusion Model Parameter Fitting Engine via Quantile Maximum Probability 
 
 Uses SciPy Nelder-Mead simplex optimization with Common Random Numbers (CRN)
 for smooth variance-reduced objective surfaces.
-Adheres strictly to §3.2 Model API specification.
+Adheres strictly to Section 3.2 Model API specification.
 """
 
 from typing import Dict, List, Tuple, Any, Optional, Sequence
@@ -33,12 +33,12 @@ PARAM_SPECS = {
     # Collapsing bounds (C2)
     "lam": {"init": 1.5, "bounds": (0.4, 3.5), "desc": "Weibull scale / collapse latency"},
     "gamma": {"init": 2.0, "bounds": (1.0, 4.0), "desc": "Weibull shape / steepness"},
-    # Contrast non-linearity of the sensory drift k * sign(c) * |c|^beta (plan §4, Week 1)
+    # Contrast non-linearity of the sensory drift k * sign(c) * |c|^beta (plan Section 4, Week 1)
     "beta": {"init": 0.5, "bounds": (0.05, 1.5), "desc": "Contrast exponent"},
     # Neutral side bias (independent of the block prior); real mice have large ones
     "v_0": {"init": 0.0, "bounds": (-1.5, 1.5), "desc": "Neutral drift offset"},
     "z_0": {"init": 0.0, "bounds": (-0.8, 0.8), "desc": "Neutral starting-point offset (fraction of a)"},
-    # Trial-to-trial variabilities (plan §4, Week 1 / Week 3 C2)
+    # Trial-to-trial variabilities (plan Section 4, Week 1 / Week 3 C2)
     "s_v": {"init": 0.5, "bounds": (0.0, 3.0), "desc": "Drift-rate variability (SD)"},
     "s_z": {"init": 0.15, "bounds": (0.0, 0.6), "desc": "Starting-point variability (range as fraction of a)"},
     # Lapse / contaminant mixture (C1 robust variant): rate, and the logit of P(Right | lapse) = side + prior term
@@ -81,7 +81,7 @@ SIMPLEX_STEPS = {
 LAPSE_RT_MIN = 0.1     # lower edge of the uniform lapse RT distribution (= the data's RT_MIN) when no rt_window is set
 
 # tau_b is not identifiable jointly with b_max (pilot recovery: r ~ 0), so M3 fits
-# b_max with tau_b fixed at each grid value and keeps the best (plan §6 contingency)
+# b_max with tau_b fixed at each grid value and keeps the best (plan Section 6 contingency)
 DEFAULT_TAU_B_GRID = (0.15, 0.35, 0.8)
 
 
@@ -373,7 +373,7 @@ class DDMFitter:
         Parameters
         ----------
         trials_df : pd.DataFrame
-            Target trials DataFrame conforming to §3.1 contract.
+            Target trials DataFrame conforming to Section 3.1 contract.
         init_params : dict or list of dict, optional
             Initial parameter guess; a list gives several guesses, all screened with the Latin-hypercube
             points (used to warm-start Weibull fits from the fixed-bound solution).
@@ -394,7 +394,7 @@ class DDMFitter:
         Returns
         -------
         dict
-            Results dictionary conforming to §3.2 Model API:
+            Results dictionary conforming to Section 3.2 Model API:
             {'params': dict, 'nll': float, 'bic': float, 'aic': float, 'success': bool, 'nit': int}
         """
         qmp_data = self._dataset(trials_df)
@@ -500,7 +500,7 @@ def fit_ddm(
     fit_guess: bool = False,
 ) -> Dict[str, Any]:
     """
-    Standard top-level functional API adhering to §3.2 Model API specification.
+    Standard top-level functional API adhering to Section 3.2 Model API specification.
 
     For M3, tau_b is profiled over tau_b_grid (one fit per value, b_max free) and the
     best final NLL is kept; tau_b still counts as a parameter in BIC/AIC. Pass
