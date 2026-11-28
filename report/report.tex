@@ -5,6 +5,7 @@
 \usepackage{booktabs}
 \usepackage{url}
 \usepackage{cite}
+\usepackage[hidelinks]{hyperref}
 \graphicspath{{./}}
 
 \newcommand{\dbic}{\Delta\mathrm{BIC}}
@@ -15,11 +16,11 @@
 
 \author{\IEEEauthorblockN{Parth Dhodapkar}
 \IEEEauthorblockA{Roll No.\ 2024111009\\
-IIIT Hyderabad}
+IIIT Hyderabad, Hyderabad, India}
 \and
 \IEEEauthorblockN{Joshua Koilpillai}
 \IEEEauthorblockA{Roll No.\ 2024101128\\
-IIIT Hyderabad}}
+IIIT Hyderabad, Hyderabad, India}}
 
 \maketitle
 
@@ -47,7 +48,7 @@ drift diffusion model, prior expectation, evidence accumulation, decision making
 Deciding whether a faint pattern on a screen is on the left or the right takes time: each moment of looking adds a
 little evidence, some of it misleading. A widely used
 account of such decisions is that the brain keeps a running total of this evidence and commits to an answer once the
-total reaches a threshold, or \emph{bound}, for one side. The drift diffusion model (DDM) puts this into maths
+total reaches a threshold, or \emph{bound}, for one side. The drift diffusion model (DDM) formalises this
 \cite{ratcliff1978,ratcliff2008}. The average rate at which evidence comes in is called the \emph{drift}. It is large
 for an easy stimulus and close to zero for a hard one. Noise makes the total wander, so the same stimulus can lead to
 different answers and different response times (RTs). With few parameters the DDM fits accuracy, RTs and the
@@ -203,7 +204,7 @@ The last column counts the mice in which the CBF-shape test prefers M2 to M3.}
 Version of the analysis & M1 vs.\ M2 & M3 vs.\ M2 & CBF test, M2 over M3\\
 \midrule
 \multicolumn{4}{l}{\emph{RTs up to 2.5\,s}}\\
-First fits (true block label) & $+369$ [165,597] 10/10$^{**}$ & $+1$, 6/10 n.s. & 8/10$^\dagger$\\
+First fits (true block label) & $+369$ [165,597] 10/10$^{**}$ & $+1$, 6/10 n.s. & 8/10$^{*\dagger}$\\
 Ideal-observer prior and lapses & $+320$ [114,550] 9/10$^{*}$ & $+5$, 4/10 n.s. & 10/10$^{**}$\\
 Same, more $\tau_b$ values for M3 & $+320$ [114,550] 9/10$^{*}$ & $-33$, 3/10 n.s. & 10/10$^{**}$\\
 Same, plus fast guesses & $+224$ [98,380] 9/10$^{**}$ & $-19$, 5/10 n.s. & 4/10 n.s.\\
@@ -267,7 +268,7 @@ collapsing bounds. A model with both a head start and a fixed tilt put the head 
 \subsection{C1: a fixed tilt fits better than a growing one}
 As the recovery study predicted, BIC could not separate M2 and M3 in the main cohort. The CBF was more informative.
 M3 predicts a prior effect that rises with RT, and the mice never show this (Fig.~\ref{fig:cbf}). The CBF-shape test
-preferred M2 in all 10 mice, in the first analysis and again in the final one. In the replication mice, M3 also had a
+preferred M2 in all 10 mice, with the 2.5\,s cutoff and again with 5.0\,s. In the replication mice, M3 also had a
 worse BIC than M2 in 8 of 10 mice ($p=0.037$).
 
 These first fits ignored responses slower than 2.5\,s, which removed 6--23\% of each mouse's trials. That is a
@@ -299,11 +300,11 @@ those guesses are modelled, what remains is a nearly flat CBF, which is what M2 
 to rule out M3.
 
 \subsection{C2: no sign of urgency}
-With RTs up to 5.0\,s, every mouse's collapsing-bound fit ended at the no-collapse limit, and the fixed bound had the
+With RTs up to 5.0\,s, every mouse's collapsing-bound fit ended at or next to the no-collapse limit, and the fixed bound had the
 lower BIC in 9 of 10 mice (by 12 points on average, about the penalty for the two extra parameters; $p=0.049$). With
 the 2.5\,s cutoff there was no difference ($p=1.0$), but simulations showed that this shorter window is unreliable. With
 2.5\,s, data generated with a fixed bound were wrongly labelled as collapsing in 25--75\% of simulated datasets. With
-5.0\,s this never happened, and real collapses were detected 12 times out of 12. A collapse that starts before about
+5.0\,s this happened in only 1 of 8 datasets, and never by more than 10 BIC points, and real collapses were detected 12 times out of 12. A collapse that starts before about
 3\,s made the fit much worse. The slow responses also argue against urgency (Fig.~\ref{fig:tail}). The mice make 2.9
 times more very slow responses than the model predicts (10 of 10 mice), and these slow responses are 17 percentage
 points more accurate (9 of 10). Urgency would do the opposite: fewer slow responses, closer to guessing. Finally,
@@ -344,25 +345,28 @@ a likelihood that accounts for the RT cutoff and a measured false-alarm rate \ci
 repeated the main analysis in 10 new mice. All of our code is public.
 
 \section{Individual Contributions}
-\textbf{Parth Dhodapkar (Track A, modelling and validation)} wrote the proposal and the two-track plan, including the
-data format that both tracks used. He implemented the DDM simulator for M1--M3 with fixed and collapsing bounds, its
-CPU and GPU versions, the fitting objective, the search with shared random numbers, and the parameter- and
-model-recovery code. For C1 he built the later, more realistic analysis: the ideal-observer prior, the lapse and
-fast-guess processes, re-scoring on shared random numbers, the CBF-shape test, the refit with more $\tau_b$ values,
-model recovery on the real trial sequences, the replication run and the final refit with RTs up to 5.0\,s. He ran the
-large fitting jobs on the Ada cluster.
+\textbf{Parth Dhodapkar (Track A and C1)} wrote the proposal and the two-track plan, including the data format that
+both tracks used. He implemented the DDM simulator for M1--M3 with fixed and Weibull collapsing bounds and
+trial-to-trial variability, its CPU and GPU versions, the QMP fitting objective, the Nelder--Mead search with shared
+random numbers, and the parameter- and model-recovery studies. For C1 he fitted M1, M2 and M3 to the 10 mice,
+built the $\Delta$BIC tables, overlaid the model CBFs on the empirical ones and ran the statistical tests. He then
+built the more realistic C1 analysis: the ideal-observer prior, the lapse and fast-guess processes, re-scoring on
+shared random numbers, the CBF-shape test, the refit with more $\tau_b$ values, model recovery on the real trial
+sequences, the replication run and the final refit with RTs up to 5.0\,s, running the large jobs on the Ada
+cluster. He also made the final figures and cleaned up the repository.
 
-\textbf{Joshua Koilpillai (Track B, data and empirical analysis)} built the IBL data pipeline: download, session
-quality checks, cohort selection, the RT definition, preprocessing and the replication cohort. He wrote the
-behavioural analysis code (choice and RT curves, the CBF with bootstrap error bars, per-mouse profiles, slow-response
-measures and tests on synthetic data) and the empirical baseline notebook. He adapted the fitter to the real mice
-(contrast exponent, trial-to-trial variability, side preference), ran and analysed the first C1 fits and their
-checks (no previous-choice term, wider limits, combined model), and carried out all of C2: the collapsing-bound fits,
-the likelihood that accounts for the RT cutoff, the C2 simulations, the collapse-time analysis and the comparison of
-C1 under both kinds of bound.
+\textbf{Joshua Koilpillai (Track B and C2)} built the IBL data pipeline: download, session quality checks, cohort
+selection, the RT definition, preprocessing and the replication cohort. He wrote the behavioural analysis code
+(choice and RT curves, the CBF with bootstrap error bars, per-mouse profiles and tests on synthetic data) and the
+empirical baseline notebook. For C2 he fitted the Weibull collapsing-bound models with trial-to-trial variability to
+the 10 mice, compared fixed and collapsing bounds by $\Delta$BIC at the 2.5\,s and 5.0\,s cutoffs, analysed the RT
+tails for signs of urgency, and tested whether the C1 result holds under collapsing bounds.
 
-Both of us interpreted the results and wrote the report and slides. This is our INCM course project (Evidence
-Accumulation, Q27). All code, processed data, fitted parameters and figures are available at \url{https://github.com/thereal-slimshady123/incm_project}.
+\par\vspace{2pt}\noindent\begin{minipage}{\columnwidth}
+\setlength{\parindent}{1em}\indent Both of us interpreted the results and wrote the report and slides. This is our INCM
+course project (Evidence Accumulation, Q27). All code, processed data, fitted parameters and figures are available at
+\par\smallskip{\centering\small\href{https://github.com/thereal-slimshady123/incm_project}{\texttt{github.com/thereal-slimshady123/incm\_project}}\par}
+\end{minipage}
 
 \begin{thebibliography}{99}
 \bibitem{ratcliff1978} R.~Ratcliff, ``A theory of memory retrieval,'' \emph{Psychol. Rev.}, vol.~85, no.~2, pp.~59--108, 1978.
@@ -371,14 +375,14 @@ Accumulation, Q27). All code, processed data, fitted parameters and figures are 
 \bibitem{hanks2011} T.~D.~Hanks, M.~E.~Mazurek, R.~Kiani, E.~Hopp, and M.~N.~Shadlen, ``Elapsed decision time affects the weighting of prior probability in a perceptual decision task,'' \emph{J. Neurosci.}, vol.~31, no.~17, pp.~6339--6352, 2011.
 \bibitem{white2014} C.~N.~White and R.~A.~Poldrack, ``Decomposing bias in different types of simple decisions,'' \emph{J. Exp. Psychol. Learn. Mem. Cogn.}, vol.~40, no.~2, pp.~385--398, 2014.
 \bibitem{mulder2012} M.~J.~Mulder, E.-J.~Wagenmakers, R.~Ratcliff, W.~Boekel, and B.~U.~Forstmann, ``Bias in the brain: A diffusion model analysis of prior probability and potential payoff,'' \emph{J. Neurosci.}, vol.~32, no.~7, pp.~2335--2343, 2012.
-\bibitem{hellmann2026} S.~Hellmann and C.~Forster, ``Two paths to bias,'' \emph{Comput. Brain Behav.}, 2026, doi:10.1007/s42113-026-00331-6.
-\bibitem{urai2019} A.~E.~Urai, J.~W.~de~Gee, K.~Tsetsos, and T.~H.~Donner, ``Choice history biases subsequent evidence accumulation,'' \emph{eLife}, vol.~8, e46331, 2019.
-\bibitem{fernandez2025} K.~Fernandez, A.~Fengler, and A.~E.~Urai, ``Choice history biases evidence accumulation,'' \emph{bioRxiv}, 2025, doi:10.1101/2025.08.22.671879.
-\bibitem{ibl2021} International Brain Laboratory, ``Standardized and reproducible measurement of decision-making in mice,'' \emph{eLife}, vol.~10, e63711, 2021.
+\bibitem{hellmann2026} S.~Hellmann and C.~Forster, ``Two paths to bias: Distinct influences of stimulus probability and previous choice on drift diffusion parameters,'' \emph{Comput. Brain Behav.}, 2026, doi:10.1007/s42113-026-00331-6.
+\bibitem{urai2019} A.~E.~Urai, J.~W.~de~Gee, K.~Tsetsos, and T.~H.~Donner, ``Choice history biases subsequent evidence accumulation,'' \emph{eLife}, vol.~8, Art.~no.~e46331, 2019.
+\bibitem{fernandez2025} K.~Fernandez, A.~Fengler, and A.~E.~Urai, ``Choice history biases evidence accumulation: A cross-species comparison from humans to mice,'' \emph{bioRxiv}, 2025, doi:10.1101/2025.08.22.671879.
+\bibitem{ibl2021} International Brain Laboratory, ``Standardized and reproducible measurement of decision-making in mice,'' \emph{eLife}, vol.~10, Art.~no.~e63711, 2021.
 \bibitem{findling2023} C.~Findling \emph{et al.}, ``Brain-wide representations of prior information in mouse decision-making,'' \emph{bioRxiv}, 2023, doi:10.1101/2023.07.04.547684.
 \bibitem{chakravarty2024} S.~Chakravarty \emph{et al.}, ``A cross-species framework for investigating perceptual evidence accumulation,'' \emph{bioRxiv}, 2024, doi:10.1101/2024.04.17.589945.
 \bibitem{hawkins2015} G.~E.~Hawkins, B.~U.~Forstmann, E.-J.~Wagenmakers, R.~Ratcliff, and S.~D.~Brown, ``Revisiting the evidence for collapsing boundaries and urgency signals in perceptual decision-making,'' \emph{J. Neurosci.}, vol.~35, no.~6, pp.~2476--2484, 2015.
-\bibitem{wilson2019} R.~C.~Wilson and A.~G.~E.~Collins, ``Ten simple rules for the computational modeling of behavioural data,'' \emph{eLife}, vol.~8, e49547, 2019.
+\bibitem{wilson2019} R.~C.~Wilson and A.~G.~E.~Collins, ``Ten simple rules for the computational modeling of behavioural data,'' \emph{eLife}, vol.~8, Art.~no.~e49547, 2019.
 \bibitem{heathcote2002} A.~Heathcote, S.~Brown, and D.~J.~K.~Mewhort, ``Quantile maximum likelihood estimation of response time distributions,'' \emph{Psychon. Bull. Rev.}, vol.~9, no.~2, pp.~394--401, 2002.
 \end{thebibliography}
 
