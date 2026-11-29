@@ -1,18 +1,4 @@
-"""
-Individual-mouse heterogeneity profiling (Track B, Joshua Koilpillai).
-
-Collapses each mouse's behaviour into one row of interpretable metrics so that between-mouse
-differences (and later, differences in the winning prior mechanism) can be related to simple
-behavioural phenotypes:
-
-    sensitivity        sigma (psychometric slope scale), lapses gamma / lam, easy / hard accuracy
-    prior use          prior_shift (contrast units), prior_effect_c0 (P(R) difference at 0% contrast),
-                       gamma_block_diff / lam_block_diff (the prior acting on the lapse asymptotes)
-    history            repeat_rate, history_effect_c0 (P(R | prev R) - P(R | prev L) at 0% contrast,
-                       computed WITHIN each block so it is not confounded with the block prior)
-    speed              RT median / IQR / q90, fraction of slow trials, chronometric slope
-    CBF                slope across RT quintiles, bootstrap CI and shape label
-"""
+"""Individual-mouse heterogeneity profiling (Track B, Joshua Koilpillai)."""
 
 from typing import Dict, List, Optional
 
@@ -44,11 +30,7 @@ def _chrono_slope(g: pd.DataFrame) -> float:
 
 
 def _history_effect_c0(hist: pd.DataFrame) -> float:
-    """
-    P(R | prev R) - P(R | prev L) at 0% contrast, estimated within each block prior and averaged
-    over the blocks, so that the block (which correlates with consecutive choices) cannot
-    masquerade as a history effect. NaN when no block has both previous-choice values.
-    """
+    """P(R | prev R) - P(R | prev L) at 0% contrast, estimated within each block prior and averaged over the blocks, so that the block (which correlates with consecutive choices) cannot masquerade as a history effect."""
     diffs = []
     for _, blk in hist[hist["contrast"] == 0].groupby("prior"):
         pr = (blk.loc[blk["prev_choice"] > 0, "choice"] == 1).mean()
@@ -66,15 +48,7 @@ def mouse_profile(
     slopes: Optional[pd.DataFrame] = None,
     cluster_col: Optional[str] = None,
 ) -> pd.DataFrame:
-    """
-    One row of behavioural metrics per mouse (`subject_id`) from a Section 3.1 trial table.
-
-    `prev_choice` is used for the history metrics if present. Bootstrap intervals are included
-    for the prior shift and the CBF slope (session-level resampling if `cluster_col` is given).
-    `gamma` / `lam` are the mean over the two blocks; `gamma_block_diff` / `lam_block_diff` are
-    right-block minus left-block, i.e. how much the prior moves each lapse asymptote. Pass precomputed `shifts` (from `prior_shift`) and
-    `slopes` (second output of `cbf_by_subject`) to avoid repeating the bootstraps.
-    """
+    """One row of behavioural metrics per mouse (`subject_id`) from a Section 3.1 trial table."""
     require_columns(df)
     d = biased_trials(df)
     fits = fit_psychometric_by(d, by=("subject_id", "prior"))
@@ -133,10 +107,7 @@ def mouse_profile(
 
 
 def heterogeneity_summary(profile: pd.DataFrame, metrics: List[str] = PROFILE_METRICS) -> pd.DataFrame:
-    """
-    Between-mouse spread of each metric: mean, SD, coefficient of variation, range, and the
-    mice whose robust z-score (median / MAD) exceeds 2 in absolute value.
-    """
+    """Between-mouse spread of each metric: mean, SD, coefficient of variation, range, and the mice whose robust z-score (median / MAD) exceeds 2 in absolute value."""
     rows = []
     for m in metrics:
         v = profile[m].astype(float)

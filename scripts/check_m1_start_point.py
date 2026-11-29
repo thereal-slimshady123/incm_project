@@ -1,11 +1,4 @@
-"""
-Robustness check for C1: is M1's near-zero fitted start-point bias z an optimizer artefact?
-Refits M1 with z FIXED at 0.15 / 0.30 / 0.45 (all other parameters free, same heavy search) for
-selected mice and compares the final NLL with the free M1 and M2 fits in results/c1/c1_best_fits.csv.
-Writes results/c1/c1_m1_fixed_z_check.csv. ~10 min with 6 workers (heavy search, one fit per job).
-
-    python scripts/check_m1_start_point.py [--mice NYU-09 ibl_witten_13] [--z 0.15 0.3 0.45]
-"""
+"""Robustness check for C1: is M1's near-zero fitted start-point bias z an optimizer artefact?"""
 import argparse
 import os
 

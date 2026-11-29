@@ -1,27 +1,4 @@
-"""
-C2 (urgency / boundary dynamics) analysis, Week 3, Track B: turns per-mouse fits with FIXED and Weibull-COLLAPSING
-bounds into (i) the fixed-vs-collapsing model comparison at the 2.5 s and 5.0 s RT cutoffs, (ii) the invariance test of
-the C1 conclusion under collapsing bounds and (iii) the RT-tail evidence for or against urgency.
-
-Everything here works on plain DataFrames (the output of `fit_cohort` and Section 3.1 trial tables), so it is testable
-without running any fits. The statistics are those of C1 (`src.optimization.c1`) and the sign convention is the same:
-delta = criterion(first) - criterion(second), NEGATIVE = the first model is better.
-
-Design decisions (details in README, "Week 3, C2")
---------------------------------------------------
-* Bounds. Fixed: x in (-a, a). Weibull: a(t) = a exp(-(t/lam)^gamma) (floor 0.05), two extra parameters. The default
-  lam range of Track A (0.4-3.5) cannot approach a fixed bound, so C2 fits use lam in (0.4, 20) (`COLLAPSE_BOUNDS`);
-  then the fixed bound is the limit lam -> infinity and the models are nested. Weibull fits are warm-started from the
-  same mouse's fixed solution (`COLLAPSE_STARTS`) so that optimizer noise cannot make the bigger model look worse.
-* Likelihood. The cohort tables are RT-filtered (0.1 s <= RT <= cutoff; 6-23% of the responses of a mouse are slower
-  than 2.5 s and 2-9% slower than 5 s). The C1 likelihood puts all simulated mass beyond the cutoff into the last
-  QMP bin, which forces a heavy-tailed model to squash its tail and so favours collapsing bounds. The C2 main fits use the
-  truncation-aware likelihood (`fit_mouse(truncate=True)`): the model is scored on its RT distribution conditional on the
-  window. The C1-likelihood version (`c1like_2p5`) is kept for the invariance test because its fixed-bound fits ARE
-  the C1 fits, and as a sensitivity analysis. BIC is only comparable within one (likelihood, cutoff) variant; DELTA-BIC
-  between bounds can be compared across variants.
-* Decisive evidence. Same rule as C1: |delta BIC| must exceed max(10, 2.8 x pooled run-to-run SD of the replicate fits).
-"""
+"""C2 (urgency / boundary dynamics) analysis, Week 3, Track B: turns per-mouse fits with FIXED and Weibull-COLLAPSING bounds into (i) the fixed-vs-collapsing model comparison at the 2.5 s and 5.0 s RT cutoffs, (ii) the invariance test of the C1 conclusion under collapsing bounds and (iii) the RT-tail evidence for or against urgency."""
 
 from typing import Dict, Optional, Sequence, Tuple
 
@@ -41,9 +18,7 @@ SOURCE_ORDER = ("data", "fixed", "weibull")
 BOUND_PAIR: Tuple[Tuple[str, str], ...] = (("weibull", "fixed"),)
 
 
-# --------------------------------------------------------------------------------------------
 # Boundary shape
-# --------------------------------------------------------------------------------------------
 
 def bound_fraction(t, lam: float, gamma: float, a: float = 1.0):
     """a(t) / a of the Weibull bound (the same function the simulator uses, including its 0.05 floor)."""
@@ -62,19 +37,11 @@ def boundary_curves(best: pd.DataFrame, model: str = "M2", rt_max: float = 2.5,
     return pd.concat(rows, ignore_index=True) if rows else pd.DataFrame(columns=["subject_id", "t", "fraction", "lam", "gamma"])
 
 
-# --------------------------------------------------------------------------------------------
 # Fixed vs collapsing bound
-# --------------------------------------------------------------------------------------------
 
 def bound_table(best: pd.DataFrame, model: str = "M2", rt_max: float = 2.5, metric: str = "bic",
                 threshold: float = c1.DECISIVE_MIN_DELTA, probe_times: Sequence[float] = (1.0, 2.5)) -> pd.DataFrame:
-    """
-    One row per mouse for one (model, cutoff): criterion of the fixed and the Weibull fit, their difference
-    `d<metric>_weibull_vs_fixed` (negative = collapsing bound better), the likelihood difference without the
-    penalty `dnll_weibull_vs_fixed` (should be <= ~0 because the fixed bound is nested), the winner, margin and
-    evidence label, the fitted lam / gamma, and the fitted bound height a(t)/a at `probe_times` (e.g. frac_t1 =
-    bound at 1 s relative to its start). `best` comes from `c1.collapse_replicates`.
-    """
+    """One row per mouse for one (model, cutoff): criterion of the fixed and the Weibull fit, their difference `d<metric>_weibull_vs_fixed` (negative = collapsing bound better), the likelihood difference without the penalty `dnll_weibull_vs_fixed` (should be <= ~0 because the fixed bound is nested), the winner, margin and evidence label, the fitted lam / gamma, and the fitted bound height a(t)/a at `probe_times` (e.g."""
     d = best[(best["model"] == model) & (best["rt_max"] == rt_max)]
     missing = {"fixed", "weibull"} - set(d["bound"])
     if missing:
@@ -108,11 +75,7 @@ def bound_tests(table: pd.DataFrame, metric: str = "bic", n_boot: int = 10000, s
 
 
 def cutoff_consistency(tab_a: pd.DataFrame, tab_b: pd.DataFrame, metric: str = "bic") -> Dict[str, float]:
-    """
-    Agreement of the per-mouse delta-BIC (Weibull - fixed) between two variants/cutoffs (e.g. 2.5 s vs 5.0 s).
-    BICs are not comparable across data sets, but the model differences are. Returns the Spearman rank
-    correlation over mice, the number of mice with the same sign and the two group means.
-    """
+    """Agreement of the per-mouse delta-BIC (Weibull - fixed) between two variants/cutoffs (e.g."""
     col = f"d{metric}_weibull_vs_fixed"
     m = tab_a[["subject_id", col]].merge(tab_b[["subject_id", col]], on="subject_id", suffixes=("_a", "_b"))
     rho = stats.spearmanr(m[col + "_a"], m[col + "_b"]) if len(m) > 2 else None
@@ -122,17 +85,11 @@ def cutoff_consistency(tab_a: pd.DataFrame, tab_b: pd.DataFrame, metric: str = "
             "mean_a": float(m[col + "_a"].mean()), "mean_b": float(m[col + "_b"].mean())}
 
 
-# --------------------------------------------------------------------------------------------
 # Invariance of the C1 conclusion under collapsing bounds
-# --------------------------------------------------------------------------------------------
 
 def invariance_table(best: pd.DataFrame, rt_max: float = 2.5, metric: str = "bic",
                      threshold: float = c1.DECISIVE_MIN_DELTA) -> pd.DataFrame:
-    """
-    Per mouse: the C1 comparison (M1 / M2 / M3, `c1.bic_table`) under the fixed and under the Weibull bound side by side,
-    suffixes `_fixed` / `_weibull`: criteria, pairwise deltas, winner and evidence, plus `shift_<pair>` = delta under
-    Weibull minus delta under fixed (how much the collapsing bound changed that model contrast) and `same_winner`.
-    """
+    """Per mouse: the C1 comparison (M1 / M2 / M3, `c1.bic_table`) under the fixed and under the Weibull bound side by side, suffixes `_fixed` / `_weibull`: criteria, pairwise deltas, winner and evidence, plus `shift_<pair>` = delta under Weibull minus delta under fixed (how much the collapsing bound changed that model contrast) and `same_winner`."""
     tabs = {}
     for b in BOUNDS:
         have = set(best[(best["bound"] == b) & (best["rt_max"] == rt_max)]["model"])
@@ -151,14 +108,7 @@ def invariance_table(best: pd.DataFrame, rt_max: float = 2.5, metric: str = "bic
 
 def invariance_tests(best: pd.DataFrame, inv: pd.DataFrame, rt_max: float = 2.5, metric: str = "bic",
                      n_boot: int = 10000, seed: int = 0) -> pd.DataFrame:
-    """
-    The C1 across-mouse tests repeated under each bound (rows with `bound` = fixed / weibull), plus for every model pair
-    a `bound` = 'shift' row testing whether the pair's delta-BIC DIFFERS between the bounds (paired Wilcoxon / t over mice
-    on `shift_<pair>`): the direct test of invariance. `mean_delta` of a shift row is in BIC units; `rel_mean`, `rel_ci_lo`,
-    `rel_ci_hi` express the shift and its bootstrap CI as a fraction of the mean effect under the fixed bound (NaN if that effect
-    is below 1 BIC), the equivalence-style reading: invariance is supported if the whole CI is a small fraction of the effect.
-    A non-significant shift alone is weak evidence of invariance with 10 mice and ~250 BIC of optimizer noise per fit.
-    """
+    """The C1 across-mouse tests repeated under each bound (rows with `bound` = fixed / weibull), plus for every model pair a `bound` = 'shift' row testing whether the pair's delta-BIC DIFFERS between the bounds (paired Wilcoxon / t over mice on `shift_<pair>`): the direct test of invariance."""
     parts = []
     for b in BOUNDS:
         tab = c1.bic_table(best, metric, rt_max=rt_max, bound=b)
@@ -198,14 +148,7 @@ def invariance_correlations(inv: pd.DataFrame, metric: str = "bic") -> pd.DataFr
 
 
 def c1_verdict(tests: pd.DataFrame, cbf_fit: Optional[pd.DataFrame] = None, alpha: float = 0.05) -> Dict[str, object]:
-    """
-    The C1 conclusion in three comparable statements, from `c1.pairwise_tests` output (Holm-adjusted Wilcoxon) and
-    optionally the CBF fit table:
-      m1_rejected : M1 worse than both M2 and M3 across mice (mean delta > 0, Holm p < alpha for both pairs)
-      m2_vs_m3    : 'M2' / 'M3' if one is significantly better by BIC, else 'not separable'
-      cbf_closest : model whose predicted CBF has the smallest RMSE in the most mice
-    Two analyses (e.g. fixed vs Weibull) are *invariant* if the three statements are identical.
-    """
+    """The C1 conclusion in three comparable statements, from `c1.pairwise_tests` output (Holm-adjusted Wilcoxon) and optionally the CBF fit table: m1_rejected : M1 worse than both M2 and M3 across mice (mean delta > 0, Holm p < alpha for both pairs) m2_vs_m3 : 'M2' / 'M3' if one is significantly better by BIC, else 'not separable' cbf_closest : model whose predicted CBF has the smallest RMSE in the most mice Two analyses (e.g."""
     t = tests.set_index("pair")
     sig = lambda pair: bool(t.loc[pair, "wilcoxon_p_holm"] < alpha)
     m1 = (t.loc["M1 vs M2", "mean_delta"] > 0 and sig("M1 vs M2")) and (t.loc["M1 vs M3", "mean_delta"] > 0 and sig("M1 vs M3"))
@@ -220,9 +163,7 @@ def c1_verdict(tests: pd.DataFrame, cbf_fit: Optional[pd.DataFrame] = None, alph
     return out
 
 
-# --------------------------------------------------------------------------------------------
 # RT tail: data vs fixed vs collapsing
-# --------------------------------------------------------------------------------------------
 
 def tail_tables(
     cohort: pd.DataFrame,
@@ -236,12 +177,7 @@ def tail_tables(
     hazard_edges: Sequence[float] = tails.DEFAULT_HAZARD_EDGES,
     accuracy_edges: Sequence[float] = tails.DEFAULT_ACCURACY_EDGES,
 ) -> Dict[str, pd.DataFrame]:
-    """
-    Survival, hazard, accuracy-by-RT-window and the one-row summary of every mouse's REAL RTs (source 'data') and of the
-    posterior-predictive RTs of its fitted `model` under each bound (the mouse's own trials replayed `n_rep` times and
-    cut to the same window 0.1 s <= RT <= rt_max). Returns {'survival', 'hazard', 'accuracy', 'summary'} long tables
-    with a `source` column.
-    """
+    """Survival, hazard, accuracy-by-RT-window and the one-row summary of every mouse's REAL RTs (source 'data') and of the posterior-predictive RTs of its fitted `model` under each bound (the mouse's own trials replayed `n_rep` times and cut to the same window 0.1 s <= RT <= rt_max)."""
     out: Dict[str, list] = {k: [] for k in ("survival", "hazard", "accuracy", "summary")}
     fits = best[(best["model"] == model) & (best["rt_max"] == rt_max)]
     for subj, trials in cohort.groupby("subject_id", observed=True):
@@ -259,13 +195,7 @@ def tail_tables(
 
 
 def tail_errors(tt: Dict[str, pd.DataFrame], t_min: float = 1.0) -> pd.DataFrame:
-    """
-    Per (mouse, bound): how far the model's RT tail is from the mouse's, measured three ways
-      survival_error  mean |S_data(t) - S_model(t)| over t >= t_min (S = P(RT > t))
-      hazard_log_err  |log(hazard ratio model) - log(hazard ratio data)|   (late/early hazard, see tails.late_hazard_ratio)
-      accuracy_error  |late-RT accuracy model - data|   (|c| >= 0.25, RT > 2 s)
-    plus the signed late/early hazard ratios. Smaller = closer to the data.
-    """
+    """Per (mouse, bound): how far the model's RT tail is from the mouse's, measured three ways survival_error mean |S_data(t) - S_model(t)| over t >= t_min (S = P(RT > t)) hazard_log_err |log(hazard ratio model) - log(hazard ratio data)| (late/early hazard, see tails.late_hazard_ratio) accuracy_error |late-RT accuracy model - data| (|c| >= 0.25, RT > 2 s) plus the signed late/early hazard ratios."""
     surv, summ = tt["survival"], tt["summary"].set_index(["subject_id", "source"])
     rows = []
     for subj, g in surv.groupby("subject_id"):
@@ -306,13 +236,7 @@ def tail_error_tests(errors: pd.DataFrame, columns: Sequence[str] = ("survival_e
 
 def tail_signed_tests(errors: pd.DataFrame, bound: str = "fixed",
                       columns: Sequence[str] = ("log_hr_diff", "accuracy_diff", "p_gt2p5_diff")) -> pd.DataFrame:
-    """
-    Signed data-minus-model differences of the tail statistics for one bound, tested against 0 across mice (Wilcoxon, t):
-      log_hr_diff    log(late/early hazard ratio) data - model   (> 0: the mice's late hazard rises MORE than the model's)
-      accuracy_diff  accuracy for RT > 2 s, data - model          (> 0: the mice stay more accurate when slow than the model)
-      p_gt2p5_diff   fraction of RTs > 2.5 s, data - model        (> 0: the mice have a heavier slow tail)
-    This is the fair test of the tail: data and model RTs are cut to the same window, so truncation affects both equally.
-    """
+    """Signed data-minus-model differences of the tail statistics for one bound, tested against 0 across mice (Wilcoxon, t): log_hr_diff log(late/early hazard ratio) data - model (> 0: the mice's late hazard rises MORE than the model's) accuracy_diff accuracy for RT > 2 s, data - model (> 0: the mice stay more accurate when slow than the model) p_gt2p5_diff fraction of RTs > 2.5 s, data - model (> 0: the mice have a heavier slow tail) This is the fair test of the tail: data and model RTs are cut to the same window, so truncation affects both equally."""
     d = errors[errors["bound"] == bound]
     rows = []
     for col in columns:
@@ -329,13 +253,7 @@ def tail_signed_tests(errors: pd.DataFrame, bound: str = "fixed",
 
 
 def empirical_tail_tests(summary: pd.DataFrame) -> pd.DataFrame:
-    """
-    Descriptive model-free tests on the mice themselves (rows with source 'data'): is the late/early hazard ratio different
-    from 1 (log ratio vs 0, Wilcoxon), and does accuracy for slow responses (> 2 s) fall below accuracy for fast ones (< 1 s)?
-    CAUTION: the RTs are truncated at the cutoff, which inflates the hazard of late windows (conditional on RT <= 5 s the hazard
-    rises towards 5 s even for a constant true hazard), so the hazard test is NOT evidence of urgency by itself; use
-    `tail_signed_tests` (data against the fitted model, cut to the same window) for that. The accuracy test is unaffected.
-    """
+    """Descriptive model-free tests on the mice themselves (rows with source 'data'): is the late/early hazard ratio different from 1 (log ratio vs 0, Wilcoxon), and does accuracy for slow responses (> 2 s) fall below accuracy for fast ones (< 1 s)?"""
     d = summary[summary["source"] == "data"].dropna(subset=["hazard_ratio"])
     rows = []
     log_ratio = np.log(d["hazard_ratio"].clip(lower=1e-6))

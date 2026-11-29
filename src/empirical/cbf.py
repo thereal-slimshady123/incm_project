@@ -1,29 +1,4 @@
-"""
-Conditional Bias Function (CBF; White & Poldrack, 2014) for the inferred block prior.
-Track B (Joshua Koilpillai).
-
-    CBF(bin) = P(Right | prior Right, RT in bin) - P(Right | prior Left, RT in bin)
-
-RT bins are within-mouse quantiles (quintiles by default). The CBF shape is the diagnostic
-for the route by which the prior enters the DDM (plan Section 4, Week 2 / Week 3):
-
-    M1 starting point  -> falling CBF   (bias strongest for fast RTs)
-    M2 drift bias      -> flat CBF
-    M3 dynamic bias    -> rising CBF    (bias strongest for slow RTs)
-
-Contrast stratification
------------------------
-In the IBL task the stimulus side is correlated with the block (80/20), so the raw difference
-P(R | R-block) - P(R | L-block) is inflated by the stimulus statistics themselves. This
-implementation therefore computes the difference *within each signed contrast* and averages
-over contrasts with weights n_R * n_L / (n_R + n_L) (inverse-variance for equal proportions).
-By default only ambiguous stimuli (|contrast| <= 0.125) are used, where the prior matters
-most; `max_abs_contrast=0` gives the purest estimate (0% contrast only).
-
-The functions accept any Section 3.1 DataFrame, so the same code scores empirical mice and Track A's
-simulated M1 / M2 / M3 data. Passing the empirical `bin_edges` to the simulated data puts both
-on identical RT bins for the Week 3 overlay.
-"""
+"""Conditional Bias Function (CBF; White & Poldrack, 2014) for the inferred block prior."""
 
 from typing import Dict, Optional, Sequence, Tuple
 
@@ -64,10 +39,7 @@ def _assign_bins(rt: np.ndarray, edges: np.ndarray) -> np.ndarray:
 
 
 def _cbf_core(contrast, right_prior, right_choice, rt, n_bins, edges=None, min_per_cell=1):
-    """
-    Vectorised stratified CBF. Returns (cbf, se, edges, counts) where counts has
-    columns [n_trials, n_right_prior, n_left_prior] per bin.
-    """
+    """Vectorised stratified CBF."""
     if edges is None:
         edges = _bin_edges(rt, n_bins)
     bins = _assign_bins(rt, edges)
@@ -102,31 +74,7 @@ def compute_cbf(
     rt_col: str = "rt",
     min_per_cell: int = 1,
 ) -> pd.DataFrame:
-    """
-    Contrast-stratified Conditional Bias Function over RT quantile bins for ONE dataset.
-
-    Parameters
-    ----------
-    df : pd.DataFrame
-        Section 3.1 trial table of a single mouse / simulation (pool mice yourself if desired).
-    n_bins : int
-        Number of RT quantile bins (5 = quintiles).
-    max_abs_contrast : float
-        Only trials with |contrast| <= this are used (0 -> 0% contrast only, 1 -> all).
-    bin_edges : np.ndarray, optional
-        Fixed RT bin edges of length n_bins + 1 (e.g. an empirical mouse's edges applied to
-        simulated data). Default: quantiles of this dataset's selected trials.
-    rt_col : str
-        RT column (default 'rt'; 'rt_response' is available in the extended cohort file).
-    min_per_cell : int
-        Minimum trials per prior in a (bin, contrast) cell for the cell to contribute.
-
-    Returns
-    -------
-    pd.DataFrame
-        One row per bin: bin, rt_lo, rt_hi, rt_median, n_trials, n_right_prior,
-        n_left_prior, cbf, se, ci_lo, ci_hi.
-    """
+    """Contrast-stratified Conditional Bias Function over RT quantile bins for ONE dataset."""
     require_columns(df, ("contrast", "prior", "choice", rt_col))
     contrast, rp, rc, rt = _select(df, max_abs_contrast, rt_col)
     if len(rt) < n_bins * 2:
@@ -152,10 +100,7 @@ def compute_cbf(
 
 
 def cbf_curve(df: pd.DataFrame, n_bins: int = 5, **kwargs) -> Tuple[np.ndarray, np.ndarray]:
-    """
-    (RT bin medians, CBF values) tuple — drop-in replacement for Track A's `compute_cbf_curve`
-    so that `plot_cbf({...: cbf_curve(df)})` works with the stratified estimator.
-    """
+    """(RT bin medians, CBF values) tuple — drop-in replacement for Track A's `compute_cbf_curve` so that `plot_cbf({...: cbf_curve(df)})` works with the stratified estimator."""
     tab = compute_cbf(df, n_bins=n_bins, **kwargs)
     return tab["rt_median"].to_numpy(), tab["cbf"].to_numpy()
 
@@ -182,17 +127,7 @@ def classify_shape(
     slope_hi: float,
     min_abs_slope: float = DEFAULT_MIN_ABS_SLOPE,
 ) -> str:
-    """
-    Label a CBF by its slope across RT bins, requiring both statistical and practical support.
-
-    'falling' (M1-like): bootstrap CI entirely below 0 and slope <= -min_abs_slope.
-    'rising'  (M3-like): bootstrap CI entirely above 0 and slope >= +min_abs_slope.
-    otherwise 'flat' (M2-like): no reliable trend of at least `min_abs_slope` per bin
-    (absence of evidence for a trend, not proof of flatness).
-
-    The effect-size floor stops very large samples from labelling a nearly flat CBF
-    (e.g. the small decline a pure drift-bias DDM produces in its slowest bin) as falling.
-    """
+    """Label a CBF by its slope across RT bins, requiring both statistical and practical support."""
     if not (np.isfinite(slope) and np.isfinite(slope_lo) and np.isfinite(slope_hi)):
         return "undetermined"
     if slope_hi < 0 and slope <= -min_abs_slope:
@@ -212,19 +147,7 @@ def bootstrap_cbf(
     min_abs_slope: float = DEFAULT_MIN_ABS_SLOPE,
     cluster_col: Optional[str] = None,
 ) -> Dict[str, object]:
-    """
-    Bootstrap of the CBF (bin edges are re-estimated in every resample).
-
-    By default trials are resampled independently. With `cluster_col` (e.g. 'session_eid')
-    whole clusters are resampled instead, which respects the within-session dependence of
-    trials (block structure, drifting engagement) and gives wider, more honest intervals.
-
-    Returns
-    -------
-    dict
-        cbf (observed), cbf_lo / cbf_hi (95% percentile bands), slope, slope_lo, slope_hi,
-        shape (see `classify_shape`), n_trials, boot_cbf (n_boot x n_bins), boot_slope.
-    """
+    """Bootstrap of the CBF (bin edges are re-estimated in every resample)."""
     require_columns(df, ("contrast", "prior", "choice", rt_col) + ((cluster_col,) if cluster_col else ()))
     d = _select_frame(df, max_abs_contrast, rt_col)
     contrast = d["contrast"].to_numpy(dtype=float)
@@ -274,17 +197,7 @@ def cbf_by_subject(
     min_abs_slope: float = DEFAULT_MIN_ABS_SLOPE,
     cluster_col: Optional[str] = None,
 ) -> Tuple[pd.DataFrame, pd.DataFrame]:
-    """
-    CBF for every mouse (`subject_id`) with bootstrap intervals and shape classification.
-    `cluster_col` switches the bootstrap to whole-cluster (e.g. session) resampling.
-
-    Returns
-    -------
-    curves : pd.DataFrame
-        Long table: subject_id, bin, rt_median, cbf, se, cbf_lo, cbf_hi, n_trials.
-    slopes : pd.DataFrame
-        One row per mouse: subject_id, n_trials, slope, slope_lo, slope_hi, shape.
-    """
+    """CBF for every mouse (`subject_id`) with bootstrap intervals and shape classification."""
     require_columns(df, ("subject_id", "contrast", "prior", "choice", rt_col))
     curves, slopes = [], []
     for i, (subj, g) in enumerate(df.groupby("subject_id", observed=True)):
@@ -310,10 +223,7 @@ def cohort_cbf(curves: pd.DataFrame) -> pd.DataFrame:
 
 
 def cohort_slope_test(slopes: pd.DataFrame, exclude: Optional[Sequence[str]] = None) -> Dict[str, object]:
-    """
-    Across-mouse test of the CBF slope (H0: mean slope = 0) with counts of per-mouse shapes.
-    `exclude` drops the named mice first (leave-one-out robustness checks).
-    """
+    """Across-mouse test of the CBF slope (H0: mean slope = 0) with counts of per-mouse shapes."""
     if exclude:
         slopes = slopes[~slopes["subject_id"].isin(list(exclude))]
     s = slopes["slope"].to_numpy(dtype=float)

@@ -1,17 +1,4 @@
-"""
-Model-free RT-tail diagnostics for the urgency question (C2).
-
-The hazard h(t) is the chance that a trial still running at time t ends in the next instant. In a diffusion model with a FIXED
-bound it rises with t and levels off at a constant (the RT tail is exponential); a COLLAPSING bound (urgency) squeezes the late
-tail, so the hazard keeps RISING well beyond that level and late responses are driven more by noise and the prior than by the
-stimulus (accuracy falls toward chance). Trial-to-trial drift variability or disengaged trials do the opposite: a mixture of
-slow processes lowers the late hazard. A late/early hazard ratio above 1 therefore does NOT by itself indicate urgency (a fixed
-bound gives about 1.2 for the mice's typical parameters); read it against the ratio the fitted fixed-bound model predicts
-(`src.optimization.c2.tail_errors`), and note that very steep collapse leaves few late trials and a noisy ratio.
-
-Every function takes any Section 3.1 trial table (IBL data or the output of the simulator), so the same code
-scores the mice and the model-predicted data. RTs are the contract `rt` (seconds after stimulus onset).
-"""
+"""Model-free RT-tail diagnostics for the urgency question (C2)."""
 
 from typing import Dict, Optional, Sequence, Tuple
 
@@ -50,12 +37,7 @@ def survival_table(df: pd.DataFrame, grid: Sequence[float] = DEFAULT_SURVIVAL_GR
 
 
 def _window_rate(events: int, at_risk: int, width: float) -> float:
-    """
-    Average hazard (1/s) of a window from its life-table counts: -ln(1 - events/at_risk) / width, the exact value for a
-    piecewise-constant hazard (the naive events / at_risk / width understates the hazard of wide windows: 0.79 instead of 1.0
-    for a true rate of 1/s and a 0.5 s window). If every trial at risk ends in the window the fraction is capped at
-    1 - 1/(2 at_risk) so the estimate stays finite.
-    """
+    """Average hazard (1/s) of a window from its life-table counts: -ln(1 - events/at_risk) / width, the exact value for a piecewise-constant hazard (the naive events / at_risk / width understates the hazard of wide windows: 0.79 instead of 1.0 for a true rate of 1/s and a 0.5 s window)."""
     if at_risk <= 0:
         return float("nan")
     frac = min(events / at_risk, 1.0 - 0.5 / at_risk)
@@ -64,10 +46,7 @@ def _window_rate(events: int, at_risk: int, width: float) -> float:
 
 def hazard_table(df: pd.DataFrame, edges: Sequence[float] = DEFAULT_HAZARD_EDGES,
                  by: Sequence[str] = ("subject_id",)) -> pd.DataFrame:
-    """
-    Average hazard per window [lo, hi) (see `_window_rate`): responses ending in the window among the trials still running at
-    `lo`. Columns: *by, t_lo, t_hi, n_at_risk, n_events, hazard (units 1/s).
-    """
+    """Average hazard per window [lo, hi) (see `_window_rate`): responses ending in the window among the trials still running at `lo`."""
     require_columns(df, ("rt",))
     edges = np.asarray(edges, dtype=float)
     rows = []
@@ -89,12 +68,7 @@ def window_hazard(rt: np.ndarray, window: Tuple[float, float]) -> float:
 
 def late_hazard_ratio(df: pd.DataFrame, early: Tuple[float, float] = EARLY_WINDOW, late: Tuple[float, float] = LATE_WINDOW,
                       by: Sequence[str] = ("subject_id",)) -> pd.DataFrame:
-    """
-    hazard(late window = 2.5-4 s) / hazard(early window = 1-2 s) per group. A fixed bound already gives a ratio somewhat above 1
-    (hazard rising towards its asymptote); a collapsing bound inflates it well beyond that (several-fold); a mixture of slow
-    processes (drift variability, disengaged trials) pulls it down towards or below 1. Compare data with the fitted fixed-bound
-    model, not with 1. Columns: *by, hazard_early, hazard_late, hazard_ratio, n_late_events.
-    """
+    """hazard(late window = 2.5-4 s) / hazard(early window = 1-2 s) per group."""
     require_columns(df, ("rt",))
     rows = []
     for key, g in _groups(df, by):
@@ -118,11 +92,7 @@ def tail_fraction(df: pd.DataFrame, cutoffs: Sequence[float] = (1.0, 2.0, 2.5, 3
 
 def accuracy_by_rt_window(df: pd.DataFrame, edges: Sequence[float] = DEFAULT_ACCURACY_EDGES,
                           min_abs_contrast: float = 0.25, by: Sequence[str] = ("subject_id",)) -> pd.DataFrame:
-    """
-    Accuracy on clearly visible stimuli (|contrast| >= min_abs_contrast) in FIXED RT windows [lo, hi)
-    (the last one closed), so that data and model windows are identical. A collapsing bound predicts that
-    accuracy falls toward 0.5 in the late windows; a fixed bound keeps it up. Columns: *by, window, t_lo, t_hi, n, accuracy.
-    """
+    """Accuracy on clearly visible stimuli (|contrast| >= min_abs_contrast) in FIXED RT windows [lo, hi) (the last one closed), so that data and model windows are identical."""
     require_columns(df)
     d = df[np.abs(df["contrast"]) >= min_abs_contrast]
     edges = np.asarray(edges, dtype=float)
@@ -152,10 +122,7 @@ def tail_summary(df: pd.DataFrame, by: Sequence[str] = ("subject_id",)) -> pd.Da
 
 
 def survival_distance(data: pd.DataFrame, model: pd.DataFrame, t_min: float = 1.0) -> float:
-    """
-    Mean absolute difference between the survival curves of two (survival_table) outputs for ONE group,
-    over t >= t_min. Both tables are on the same grid; the tail error used to rank fixed vs collapsing fits.
-    """
+    """Mean absolute difference between the survival curves of two (survival_table) outputs for ONE group, over t >= t_min."""
     a = data[data["t"] >= t_min].sort_values("t")["survival"].to_numpy()
     b = model[model["t"] >= t_min].sort_values("t")["survival"].to_numpy()
     return float(np.mean(np.abs(a - b)))

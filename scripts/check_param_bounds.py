@@ -1,9 +1,4 @@
-"""
-Robustness check for C1: do the search bounds (t0 >= 0.08 s, s_z <= 0.6) limit the fits?
-Refits M2 (same heavy search, same two seeds as the main run) with t0 in [0.02, 0.6] and s_z in [0, 1.2] for mice
-whose main fits sat on those bounds and compares BIC/NLL with the main fits in results/c1/c1_fits.csv.
-Writes results/c1/c1_bounds_check.csv.   python scripts/check_param_bounds.py [--mice CSHL045 ZM_1743] [--models M2]
-"""
+"""Robustness check for C1: do the search bounds (t0 >= 0.08 s, s_z <= 0.6) limit the fits?"""
 import argparse
 import os
 

@@ -1,30 +1,4 @@
-"""
-Command-line runner for Week 3, C2 (urgency / boundary dynamics), Track B: fit fixed vs Weibull-collapsing bounds
-to the 10 IBL mice at the 2.5 s and 5.0 s RT cutoffs, test whether the C1 conclusion survives collapsing bounds,
-and analyse the RT tail.
-Author: Joshua Koilpillai (2024101128)
-
-Usage:
-    python run_c2.py fit                          # main fits, all default variants (hours; resumable, see table below)
-    python run_c2.py fit --variant trunc_5p0      # one variant
-    python run_c2.py fit --variant trunc_2p5 --models M1 M2 M3   # add the invariance models under the C2 likelihood
-    python run_c2.py analyze                      # tables, tests, posterior-predictive CBF and tails, figures (~2 min)
-    python run_c2.py all
-    python run_c2.py smoke                        # tiny end-to-end check on 3 mice (seconds)
-
-Variants (each one is a cache file results/c2/c2_fits_<variant>.csv holding the fixed AND the Weibull fits):
-    trunc_2p5   2.5 s cutoff, truncation-aware likelihood, M2          <- headline fixed-vs-collapsing comparison
-    trunc_5p0   5.0 s cutoff, truncation-aware likelihood, M2          <- headline, extended cutoff + tail analysis
-    c1like_2p5  2.5 s cutoff, the C1 likelihood, M1/M2/M3              <- invariance test; its fixed fits are COPIED from the C1 fits
-    tail_5p0    5.0 s cutoff, truncation-aware, extra QMP quantiles .95/.99, M2   <- sensitivity: tail-weighted likelihood (opt-in)
-    trunc_2p5_wide, trunc_5p0_wide   as trunc_*, with the relaxed t0 / s_z search bounds of the C1 `wide_bounds` check (opt-in)
-
-Every Weibull fit is warm-started from the same mouse/model/seed's fixed fit (see src/optimization/empirical.py).
-Then a symmetric POLISH pass (disable with --no-polish) re-optimises the fixed model from the Weibull solution and the Weibull
-model from that polished fixed solution, because the bound-recovery check (scripts/validate_c2_recovery.py) showed that either
-fit can end in a worse local optimum (+-50 NLL) and the nested Weibull then looks spuriously worse or better than the fixed bound.
-Polish replicates are stored with seed + 1,000,000; the best-BIC replicate of each (mouse, model, bound) is what the analysis uses.
-"""
+"""Command-line runner for Week 3, C2 (urgency / boundary dynamics), Track B: fit fixed vs Weibull-collapsing bounds to the 10 IBL mice at the 2.5 s and 5.0 s RT cutoffs, test whether the C1 conclusion survives collapsing bounds, and analyse the RT tail."""
 
 import argparse
 import os

@@ -1,14 +1,4 @@
-"""
-Wilson & Collins (2019) Parameter Recovery Pipeline (Rule 4).
-
-Generates synthetic datasets with known ground-truth parameters, fits them
-via QMP Nelder-Mead, and quantifies:
-1. Pearson recovery correlation (r > 0.8)
-2. Root-Mean-Square Error (RMSE)
-3. Linear recovery slopes (beta_1 ~ 1.0)
-4. Parameter error correlation matrix Corr(Delta theta_i, Delta theta_j)
-   to prove absence of parameter trade-offs / cross-talk.
-"""
+"""Wilson & Collins (2019) Parameter Recovery Pipeline (Rule 4)."""
 
 from typing import Dict, List, Optional
 import os
@@ -26,9 +16,7 @@ def sample_random_parameters(
     model_type: str = "M2",
     rng: Optional[np.random.Generator] = None,
 ) -> Dict[str, float]:
-    """
-    Sample physiologically plausible ground truth parameters uniformly from bounded ranges.
-    """
+    """Sample physiologically plausible ground truth parameters uniformly from bounded ranges."""
     if rng is None:
         rng = np.random.default_rng()
 
@@ -62,10 +50,7 @@ def sample_random_parameters(
 
 
 def summarize_recovery(df_results: pd.DataFrame, r_threshold: float = 0.8) -> pd.DataFrame:
-    """
-    Per-parameter recovery metrics for each trial count: Pearson r, RMSE, linear slope
-    of recovered on true, and whether r clears the plan's r > 0.8 criterion.
-    """
+    """Per-parameter recovery metrics for each trial count: Pearson r, RMSE, linear slope of recovered on true, and whether r clears the plan's r > 0.8 criterion."""
     rows = []
     param_names = [c[len("true_"):] for c in df_results.columns if c.startswith("true_")]
     for n_trials, sub in df_results.groupby("n_trials"):
@@ -94,13 +79,7 @@ def _write_atomic(frame: pd.DataFrame, path: str) -> None:
 
 
 def run_tasks_resumable(tasks, worker, n_jobs: int, partial_path: str, key: str = "sim_idx") -> pd.DataFrame:
-    """
-    Run `worker(*task)` for every task in parallel and checkpoint each finished result to
-    `partial_path` (CSV), so a plan-scale run of several hours survives a suspend or crash.
-    Tasks are identified by their first element (the `key` column of the worker's record); tasks already
-    present in `partial_path` are skipped. Task lists are deterministic given the master seed, so a
-    resumed run reproduces exactly the run that was interrupted.
-    """
+    """Run `worker(*task)` for every task in parallel and checkpoint each finished result to `partial_path` (CSV), so a plan-scale run of several hours survives a suspend or crash."""
     done = _read_partial(partial_path, key)
     todo = [t for t in tasks if t[0] not in set(done[key])]
     rows = done.to_dict("records")
@@ -123,9 +102,7 @@ def _run_single_recovery_step(
     n_sim_per_cond: int,
     seed: int,
 ) -> Dict[str, float]:
-    """
-    Single simulation + fitting step.
-    """
+    """Single simulation + fitting step."""
     # 1. Forward simulation with ground-truth
     sim_df = simulate_ddm(
         params=true_params,
@@ -163,33 +140,7 @@ def run_parameter_recovery(
     output_dir: str = "results/recovery",
     seed: int = 42,
 ) -> pd.DataFrame:
-    """
-    Execute full parameter recovery pipeline across specified trial counts.
-
-    Parameters
-    ----------
-    model_type : str
-        'M1', 'M2', 'M3', or 'JOINT'.
-    n_iterations : int
-        Number of synthetic parameter vectors (e.g. 100).
-    trial_counts : list of int
-        Sample sizes to benchmark, e.g. [200, 500, 1000, 2000].
-    n_jobs : int
-        Number of parallel CPU workers (-1 uses all available cores).
-    maxiter : int
-        Nelder-Mead max iterations.
-    n_sim_per_cond : int
-        Simulation resolution per condition.
-    output_dir : str
-        Directory to save results CSV and figures.
-    seed : int
-        Master random seed.
-
-    Returns
-    -------
-    pd.DataFrame
-        Complete table of true and recovered parameters.
-    """
+    """Execute full parameter recovery pipeline across specified trial counts."""
     os.makedirs(output_dir, exist_ok=True)
     rng = np.random.default_rng(seed)
 

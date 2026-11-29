@@ -1,14 +1,4 @@
-"""
-Command-Line Runner for Track A: Computational Modeling & Identifiability Pipeline.
-Author: Parth Dhodapkar (2024111009)
-Course: Introduction to Neural and Cognitive Modeling (INCM)
-
-Usage:
-    python run_track_a.py --demo
-    python run_track_a.py --full-param-recovery --trials 200 500 1000 2000 --n-sims 100
-    python run_track_a.py --full-model-recovery --n-datasets 50
-    python run_track_a.py --test
-"""
+"""Command-Line Runner for Track A: Computational Modeling & Identifiability Pipeline."""
 
 import argparse
 import os
@@ -33,13 +23,7 @@ from src.recovery.model_recovery import run_model_recovery
 
 
 def run_demo(output_dir: str = "results"):
-    """
-    Executes a fast, end-to-end demonstration of all Track A deliverables:
-    1. Forward simulation & Psychometric/Chronometric curves.
-    2. Qualitative diagnostic CBF curves (M1 falling, M2 flat, M3 rising).
-    3. Mini parameter recovery benchmark with scatter & error correlation plots.
-    4. Mini model recovery benchmark with confusion & inversion matrices.
-    """
+    """Executes a fast, end-to-end demonstration of all Track A deliverables: 1."""
     fig_dir = os.path.join(output_dir, "figures")
     rec_dir = os.path.join(output_dir, "recovery")
     os.makedirs(fig_dir, exist_ok=True)
@@ -50,9 +34,7 @@ def run_demo(output_dir: str = "results"):
     print("=" * 70)
     t0 = time.time()
 
-    # -------------------------------------------------------------
     # 1. Forward Simulation & Psychometrics / Chronometrics
-    # -------------------------------------------------------------
     print("\n[Step 1/4] Generating Psychometric & Chronometric curves...")
     baseline_params = {"a": 1.15, "t0": 0.22, "k": 3.0, "v_b": 0.5, "v_h": 0.15}
     demo_df = simulate_ddm(baseline_params, model_type="M2", n_trials=3000, seed=42)
@@ -61,9 +43,7 @@ def run_demo(output_dir: str = "results"):
     plot_psychometric_chronometric(demo_df, save_path=psych_path)
     print(f"  -> Saved psychometric/chronometric curves to: {psych_path}")
 
-    # -------------------------------------------------------------
     # 2. Diagnostic Conditional Bias Functions (CBF; White & Poldrack, 2014)
-    # -------------------------------------------------------------
     print("\n[Step 2/4] Generating Diagnostic Conditional Bias Functions (CBF)...")
     cbf_results = {}
 
@@ -83,9 +63,7 @@ def run_demo(output_dir: str = "results"):
     plot_cbf(cbf_results, save_path=cbf_path, title="Diagnostic Conditional Bias Functions (M1 vs M2 vs M3)")
     print(f"  -> Saved diagnostic CBF comparison plot to: {cbf_path}")
 
-    # -------------------------------------------------------------
     # 3. Mini Parameter Recovery Benchmark (Wilson & Collins Rule 4)
-    # -------------------------------------------------------------
     print("\n[Step 3/4] Running Mini Parameter Recovery Benchmark (N=8 parameter sets)...")
     param_df = run_parameter_recovery(
         model_type="M2",
@@ -99,9 +77,7 @@ def run_demo(output_dir: str = "results"):
     )
     print(f"  -> Parameter recovery complete. Samples evaluated: {len(param_df)}")
 
-    # -------------------------------------------------------------
     # 4. Mini Model Recovery Benchmark (Wilson & Collins Rule 5)
-    # -------------------------------------------------------------
     print("\n[Step 4/4] Running Mini Model Recovery Benchmark (3 datasets per model x 3 models)...")
     model_df, conf_counts = run_model_recovery(
         n_datasets_per_model=3,

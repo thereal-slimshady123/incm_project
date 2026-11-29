@@ -1,7 +1,4 @@
-"""
-Figures for the C1 (prior mechanism) adjudication: ΔBIC per mouse and model-vs-data CBF overlays.
-Inputs are the tables produced by `src.optimization.c1`.
-"""
+"""Figures for the C1 (prior mechanism) adjudication: ΔBIC per mouse and model-vs-data CBF overlays."""
 
 from typing import Optional, Sequence
 
@@ -23,11 +20,7 @@ def plot_delta_bic(
     save_path: Optional[str] = None,
     title: str = "C1: model comparison per mouse",
 ) -> plt.Figure:
-    """
-    Left: ΔBIC of M1 and M3 relative to the M2 baseline per mouse (below 0 = better than M2); the grey
-    band is the |ΔBIC| range called inconclusive. Right: number of mice won by each model (all, and
-    decisive only).
-    """
+    """Left: ΔBIC of M1 and M3 relative to the M2 baseline per mouse (below 0 = better than M2); the grey band is the |ΔBIC| range called inconclusive."""
     t = table.sort_values("subject_id").reset_index(drop=True)
     x = np.arange(len(t))
     with plt.rc_context(_RC):
@@ -71,11 +64,7 @@ def plot_cbf_overlay_cohort(
     exclude: Optional[Sequence[str]] = None,
     models: Sequence[str] = MODELS,
 ) -> plt.Figure:
-    """
-    Four panels over RT quantile bins: all three model predictions with the empirical cohort CBF, then
-    one panel per model (thin lines = individual mice's predictions, bold = cohort mean). Predictions
-    are scored on each mouse's own empirical RT bins, so bin k is the same RT range for data and model.
-    """
+    """Four panels over RT quantile bins: all three model predictions with the empirical cohort CBF, then one panel per model (thin lines = individual mice's predictions, bold = cohort mean)."""
     if exclude:
         emp, pred = emp[~emp["subject_id"].isin(exclude)], pred[~pred["subject_id"].isin(exclude)]
     e = _cohort_mean(emp)

@@ -1,15 +1,4 @@
-"""
-CUDA (GPU) version of the Euler-Maruyama DDM kernel in `_kernel.py`, via numba-cuda.
-
-One GPU thread simulates one trial. The random streams are the same SplitMix64 streams as the CPU kernel
-(seeded from (seed, stream_id)), so Common Random Numbers hold exactly as on the CPU: a trial's noise depends only
-on the seed and its stream id. The arithmetic is single precision (float32): consumer / older GPUs run float64 at
-1/32-1/64 of the float32 rate, and float32 is ample for a walk of at most a few thousand steps. GPU and CPU results
-are therefore statistically equivalent but not bit-identical (the CPU kernel draws 53-bit uniforms, this one 24-bit).
-
-Enable with the environment variable INCM_BACKEND=cuda (or DDMSimulator(backend='cuda')). Each process picks one of
-the visible GPUs (os.getpid() % n_gpus), so a pool of fit workers spreads over all GPUs of a node.
-"""
+"""CUDA (GPU) version of the Euler-Maruyama DDM kernel in `_kernel.py`, via numba-cuda."""
 
 import math
 import os

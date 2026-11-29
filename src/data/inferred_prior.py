@@ -1,25 +1,4 @@
-"""
-Trial-by-trial INFERRED block prior: what an ideal observer who knows the task statistics would believe.
-
-The C1 fits originally used the true block label (prior = +-1). Mice never see that label: right after a
-block switch they still expect the old side, and they need several trials to adapt. Using the true label
-therefore mis-states the prior on exactly the trials that carry information about it. This module replaces
-it with the Bayes-optimal estimate (as in Findling et al., 2023, "Bayes-optimal" prior):
-
-* Hidden state: block side (L: P(left stim) = 0.8, R: P(right stim) = 0.8) and position in the block.
-* Block lengths follow the IBL design: exponential with scale 60 trials, truncated to [20, 100] (the
-  empirical lengths in cohort_extended are 20-100, mean 51, matching this); the first biased block starts at
-  raw trial 90 with either side equally likely.
-* Observation on each trial: the stimulus side (sign of the contrast; on 0% trials the side the task rewarded,
-  i.e. the choice if the feedback was positive, otherwise the other side).
-* Trials missing from the processed table (RT outside the window, no-go: ~8%) are treated as unobserved:
-  the belief is propagated through them without an update. The mouse did see those stimuli, so this slightly
-  under-estimates how fast it could adapt; it never uses information the mouse did not have.
-
-`prior_inferred` = 2 P(R block | stimuli before this trial) - 1, in (-1, 1), on the same scale as the block
-label (+1 = right-biased). The QMP likelihood groups trials by condition, so `bin_prior` maps it to a few
-levels (default: confident / uncertain on each side), each represented by the mouse's mean value in that bin.
-"""
+"""Trial-by-trial INFERRED block prior: what an ideal observer who knows the task statistics would believe."""
 
 from typing import Sequence
 
@@ -86,10 +65,7 @@ def _filter_session(trial_numbers: np.ndarray, sides: np.ndarray, hazard: np.nda
 
 
 def inferred_prior(ext: pd.DataFrame, hazard: np.ndarray = None) -> pd.Series:
-    """
-    Ideal-observer prior for every row of `cohort_extended` (needs session_eid, session_trial, contrast,
-    choice, feedback). Returns a Series aligned with `ext.index`, values in (-1, 1).
-    """
+    """Ideal-observer prior for every row of `cohort_extended` (needs session_eid, session_trial, contrast, choice, feedback)."""
     hazard = block_hazard() if hazard is None else hazard
     side = stimulus_side(ext)
     out = pd.Series(np.nan, index=ext.index, name="prior_inferred")
@@ -102,10 +78,7 @@ def inferred_prior(ext: pd.DataFrame, hazard: np.ndarray = None) -> pd.Series:
 
 
 def bin_prior(values: pd.Series, subjects: pd.Series, edges: Sequence[float] = DEFAULT_BIN_EDGES) -> pd.Series:
-    """
-    Discretise the inferred prior for the condition-based QMP likelihood: bins by `edges` (default confident /
-    uncertain on each side), each trial gets its mouse's mean inferred prior within its bin.
-    """
+    """Discretise the inferred prior for the condition-based QMP likelihood: bins by `edges` (default confident / uncertain on each side), each trial gets its mouse's mean inferred prior within its bin."""
     edges = np.asarray(edges, dtype=float)
     b = np.clip(np.searchsorted(edges, values.to_numpy(dtype=float), side="right") - 1, 0, len(edges) - 2)
     key = pd.DataFrame({"s": subjects.to_numpy(), "b": b, "v": values.to_numpy(dtype=float)}, index=values.index)
@@ -115,13 +88,7 @@ def bin_prior(values: pd.Series, subjects: pd.Series, edges: Sequence[float] = D
 
 def attach_inferred_prior(cohort: pd.DataFrame, ext: pd.DataFrame, rt_flag: "str | None" = "rt_in_2p5",
                           edges: Sequence[float] = DEFAULT_BIN_EDGES) -> pd.DataFrame:
-    """
-    Copy of `cohort` (cohort_rt2p5 or cohort_rt5p0) with `prior_inferred` and its binned `prior_model`.
-
-    The cohort tables are `cohort_extended` filtered by `rt_flag`, in the same order; the alignment is checked.
-    `rt_flag=None` keeps every row of `ext`, which is the 5.0 s cohort (cohort_extended holds the 5.0 s trials).
-    The filter runs on ALL rows of `ext` (so trials outside this cohort's RT window still update the belief).
-    """
+    """Copy of `cohort` (cohort_rt2p5 or cohort_rt5p0) with `prior_inferred` and its binned `prior_model`."""
     pri = inferred_prior(ext)
     sub = ext if rt_flag is None else ext[ext[rt_flag].astype(bool)]
     if len(sub) != len(cohort):

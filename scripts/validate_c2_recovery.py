@@ -1,22 +1,4 @@
-"""
-Bound-type recovery for C2: can the fitting pipeline tell a FIXED from a Weibull-COLLAPSING bound, and does a heavy RT tail
-make it hallucinate urgency?
-
-Datasets are simulated from M2 with the parameter ranges the C1 fits of the real mice produced, replaying the trial design
-(contrast, block prior, previous choice) of a real mouse, and are then RT-filtered exactly like the real data
-(0.1 s <= RT <= cutoff). Three generating processes:
-    fixed              fixed bound
-    weibull            Weibull collapsing bound (a(t)/a = 0.85 at 1 s, 0.37 at 2.5 s)
-    fixed+slow_lapses  fixed bound, but 8% of the trials are "disengaged": RT = 1 s + Exp(1.5 s), random choice
-                       (real mice have a heavy RT tail that a diffusion model cannot produce)
-Each dataset is fitted with the SAME pipeline as the real data (`fit_cohort`: fixed fit, then Weibull fit warm-started from
-it) under three configurations: the C1 likelihood at 2.5 s, the truncation-aware likelihood at 2.5 s and at 5.0 s.
-
-    python scripts/validate_c2_recovery.py --n-datasets 4 --n-jobs 12     # ~1.6 h on 12 workers; resumable
-
-Writes results/c2/validation/c2_bound_recovery.csv (one row per dataset x configuration) and
-c2_bound_recovery_summary.csv / .md (false-positive rate, power, fitted collapse).
-"""
+"""Bound-type recovery for C2: can the fitting pipeline tell a FIXED from a Weibull-COLLAPSING bound, and does a heavy RT tail make it hallucinate urgency?"""
 import argparse
 import os
 import sys

@@ -1,18 +1,4 @@
-"""
-Fitting the DDM family to the empirical IBL cohort (Week 3: C1 prior mechanism, C2 boundaries).
-
-Thin layer over `fit_ddm` so that C1 (M1/M2/M3, fixed bounds) and C2 (fixed vs Weibull bounds,
-2.5 s vs 5.0 s cutoffs) use IDENTICAL settings, and so that the ~100 fits can run in parallel
-and resume after an interruption.
-
-Settings used for real mice (`EMPIRICAL_FIT_DEFAULTS`), and why:
-    fit_beta=True         contrast exponent: mouse psychometric functions saturate at low contrast;
-                          with beta = 1 the fit under-predicts accuracy at 6% contrast by ~25 points.
-    fit_variability=True  s_v, s_z (plan Section 4: "with trial variabilities s_v, s_z").
-    bias_type='drift'     neutral side bias v_0 shared by every model; 7/10 mice choose one side by
-                          10-25 points at 0% contrast, which z / v_b / b_max would otherwise absorb.
-    t_max = RT cutoff     the simulator must be able to produce RTs up to the data cutoff.
-"""
+"""Fitting the DDM family to the empirical IBL cohort (Week 3: C1 prior mechanism, C2 boundaries)."""
 
 import os
 from typing import Dict, Iterable, List, Optional, Sequence
@@ -70,15 +56,7 @@ def fit_mouse(
     rt_min: float = RT_MIN,
     **overrides,
 ) -> Dict[str, object]:
-    """
-    Fit ONE mouse's trials (a Section 3.1 table) with the empirical settings; returns the `fit_ddm`
-    dict plus bookkeeping fields (n_trials, n_params). `overrides` replace any `fit_ddm`
-    keyword (e.g. quantiles=(0.1, 0.3, 0.5, 0.7, 0.9, 0.97) to weight the RT tail).
-
-    `truncate=True` scores the model on its RT distribution CONDITIONAL on the data window
-    [rt_min, rt_max] (see `QMPDataset(window=...)`); the default reproduces the C1 likelihood.
-    For Weibull bounds the search range of `lam` is widened to `COLLAPSE_BOUNDS` unless overridden.
-    """
+    """Fit ONE mouse's trials (a Section 3.1 table) with the empirical settings; returns the `fit_ddm` dict plus bookkeeping fields (n_trials, n_params)."""
     kwargs = {**EMPIRICAL_FIT_DEFAULTS, "t_max": float(rt_max), **overrides}
     if truncate:
         kwargs["rt_window"] = (float(rt_min), float(rt_max))
@@ -122,23 +100,7 @@ def fit_cohort(
     init_extra: Optional[Sequence[Dict[str, float]]] = None,
     **overrides,
 ) -> pd.DataFrame:
-    """
-    Fit every (mouse, model, bound[, seed]) combination in parallel; one row per fit.
-
-    `seeds` runs independent replicate fits (different Latin-hypercube screen and CRN noise) in the
-    same pool; their BIC spread is the optimizer-noise estimate (see `src.optimization.c1`).
-
-    `cohort` is a cohort table matching `rt_max` (cohort_rt2p5 for 2.5, cohort_rt5p0 for 5.0).
-    With `cache_path` (CSV) every finished fit is written immediately and skipped on the next call,
-    so an interrupted ~hour-long job resumes. Jobs are dispatched longest-first (M3 before M1/M2).
-    Changing `overrides` between calls into the same cache is NOT detected: use a different
-    `cache_path` for a different configuration.
-
-    `init_from` (a table of finished fits, e.g. the fixed-bound rows) warm-starts every task from the
-    fit of the same (mouse, model, rt_max, seed): the starting guess is that fit's parameters, once for
-    each dict in `init_extra` (e.g. `COLLAPSE_STARTS` adds lam / gamma for Weibull fits). Tasks without a
-    matching reference fit start as usual.
-    """
+    """Fit every (mouse, model, bound[, seed]) combination in parallel; one row per fit."""
     subs = list(subjects) if subjects is not None else sorted(cohort["subject_id"].unique())
     done = pd.read_csv(cache_path) if cache_path and os.path.exists(cache_path) else pd.DataFrame()
     if len(done) and "seed" not in done.columns:
@@ -215,21 +177,7 @@ def simulate_from_fit(
     rt_min: float = 0.1,
     prior_col: str = "prior",
 ) -> pd.DataFrame:
-    """
-    Posterior-predictive Section 3.1 table: replay a mouse's actual trial covariates (contrast, prior,
-    previous choice) `n_rep` times through the fitted model. Feed it to `src.empirical.compute_cbf`
-    (with the mouse's `bin_edges` from results/empirical/cbf_bin_edges.csv) for the model-vs-data
-    CBF overlay, or to the psychometric / chronometric tools. Simulated RTs above `rt_max` are
-    dropped (and RTs below `rt_min`, the data's lower cutoff) to mirror the data's exclusion filter.
-
-    `prior_col` is the covariate the model was FITTED with (e.g. 'prior_model', the binned inferred prior);
-    the output's `prior` column is always the true block label, so CBFs stay comparable with the data.
-    If `params` has a lapse rate (`lapse` > 0), that fraction of trials is replaced by lapses (choice Right
-    with probability sigmoid(lapse_side + lapse_prior * prior), RT uniform on [rt_min, rt_max]), as in the
-    fitted likelihood; a fast-guess rate (`guess`) adds responses with RT uniform on [rt_min, rt_min + guess_width]
-    and P(Right) = sigmoid(lapse_side + guess_prior * prior). The `replay` column numbers the `n_rep` copies and
-    `prior_model` holds the covariate the model used.
-    """
+    """Posterior-predictive Section 3.1 table: replay a mouse's actual trial covariates (contrast, prior, previous choice) `n_rep` times through the fitted model."""
     sim = DDMSimulator(dt=dt, t_max=rt_max)
     n = len(trials_df)
     model_prior = np.tile(trials_df[prior_col].to_numpy(dtype=float), n_rep)
@@ -275,18 +223,7 @@ def rescore_fits(
     cache_path: Optional[str] = None,
     **overrides,
 ) -> pd.DataFrame:
-    """
-    Re-score every finished fit (every replicate seed of every model) with ONE high-precision likelihood
-    evaluation that uses the same `seed` for all of a mouse's fits.
-
-    Why: each fit's own final BIC comes from its own Monte-Carlo seed, so a model difference mixes optimizer
-    differences with simulation noise. With a common seed (common random numbers across models) the simulation
-    noise largely cancels in a difference, and the larger `n_sim_per_cond` shrinks what remains. The original
-    values are kept as `nll_fit` / `bic_fit` / `aic_fit`; `nll` / `bic` / `aic` become the re-scored ones, so the
-    C1 analysis (best replicate, noise floor, tests) uses them unchanged. `overrides` must be the SAME
-    configuration the fits were run with (fit_lapse, param_bounds, fit_history, ...).
-    Cached in `cache_path` (one row per fit; rows already there are reused).
-    """
+    """Re-score every finished fit (every replicate seed of every model) with ONE high-precision likelihood evaluation that uses the same `seed` for all of a mouse's fits."""
     from .fit import score_ddm
 
     keys = list(RESULT_KEYS) + ["seed"]
@@ -320,11 +257,7 @@ def rescore_fits(
 
 
 def delta_bic(results: pd.DataFrame, by: str, reference: str, value: str = "bic") -> pd.DataFrame:
-    """
-    Per-mouse BIC differences relative to a reference level of `by` ('model' or 'bound'),
-    e.g. delta_bic(res[res.rt_max == 2.5], by='bound', reference='fixed'): positive = worse
-    than the reference. Returns one row per (mouse, other-factors) and level of `by`.
-    """
+    """Per-mouse BIC differences relative to a reference level of `by` ('model' or 'bound'), e.g."""
     other = [k for k in RESULT_KEYS if k != by]
     ref = results[results[by] == reference].set_index(other)[value].rename("ref")
     out = results[results[by] != reference].join(ref, on=other)

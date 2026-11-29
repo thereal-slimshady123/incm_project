@@ -1,22 +1,4 @@
-"""
-Synthetic mock-data generator with KNOWN ground truth for the Track B test harness.
-Track B (Joshua Koilpillai).
-
-Independent of Track A's DDM simulator on purpose (plan Section 1: Track B needs 0 simulation-engine
-code): trials follow the IBL block structure and the Section 3.1 schema exactly, but choices come from
-a lapse-corrected logistic whose parameters, block-prior bias and *RT-dependence of the bias*
-are set by the caller. The harness can therefore check that the empirical tools recover the
-truth, and that the CBF shape classifier labels falling / flat / rising bias correctly.
-
-Generative model (per trial):
-    rt        = 0.1 + LogNormal(m - 0.5 * |c|^0.5, rt_sd)            (faster for stronger stimuli)
-    u         = within-contrast RT percentile of that draw              (0 = fast, 1 = slow)
-    w(u)      = 1 + a * (1 - 2u),  a = +bias_modulation (falling), 0 (flat), -bias_modulation (rising)
-    logit(P_R)= (c - mu) / sigma + prior_effect * w(u) * prior
-    P(Right)  = gamma + (1 - gamma - lam) * expit(logit(P_R))
-For `cbf_shape='flat'` the choice model is an exact lapse-corrected logistic with
-mu_block = mu - sigma * prior_effect * prior.
-"""
+"""Synthetic mock-data generator with KNOWN ground truth for the Track B test harness."""
 
 from typing import Optional
 
@@ -43,17 +25,7 @@ def make_mock_trials(
     rt_log_sd: float = 0.5,
     seed: Optional[int] = None,
 ) -> pd.DataFrame:
-    """
-    Generate a Section 3.1 trial table with known psychometric / bias parameters.
-
-    Parameters
-    ----------
-    prior_effect : float
-        Strength of the prior in log-odds units (0 = no prior effect).
-    cbf_shape : {'falling', 'flat', 'rising'}
-        How the prior's influence changes with RT percentile (bias_modulation sets the depth).
-    The ground truth is stored in `df.attrs['truth']`.
-    """
+    """Generate a Section 3.1 trial table with known psychometric / bias parameters."""
     if cbf_shape not in _MODULATION:
         raise ValueError(f"cbf_shape must be one of {sorted(_MODULATION)}")
     rng = np.random.default_rng(seed)

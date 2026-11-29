@@ -1,21 +1,4 @@
-"""
-Behavioural preprocessing: raw IBL trials table -> Section 3.1 Trial DataFrame.
-
-Track B (Joshua Koilpillai). Conventions (verified against `feedbackType` on real data):
-- contrast:    signed, contrastRight - contrastLeft  (positive = stimulus on the right)
-- prior:       +1 right-biased block (p_left = 0.2), -1 left-biased block (p_left = 0.8);
-               0 for the unbiased p_left = 0.5 opening trials (dropped from the cohort files)
-- choice:      +1 = mouse chose the Right side, -1 = Left. IBL codes wheel direction, where
-               choice_IBL = -1 corresponds to the right-side response, so choice = -choice_IBL
-- prev_choice: 1-back choice on the unfiltered session sequence; 0 on the first trial of a
-               session and after a no-go trial
-- rt:          response_times - stimOn_times (stimulus onset to wheel-threshold crossing, i.e. the
-               time the choice is registered), seconds. The alternative `first_movement`
-               definition (firstMovement_times - stimOn_times) is kept as `rt_firstmove`; on real
-               data it is <= 0.1 s on ~45% of responded trials (anticipatory wheel movement that
-               precedes the stimulus-driven decision), so it is not used as the decision time.
-- block_pos:   trials since the last block change within the session (0 = first trial of a block)
-"""
+"""Behavioural preprocessing: raw IBL trials table -> Section 3.1 Trial DataFrame."""
 
 from typing import Dict, List, Tuple
 
@@ -62,15 +45,7 @@ def parse_session_trials(
     lab: str = "",
     rt_source: str = DEFAULT_RT_SOURCE,
 ) -> pd.DataFrame:
-    """
-    Convert one session's raw IBL trials table into unfiltered derived trial variables.
-
-    `rt_source` selects which timestamp defines the contract `rt` ('response' or
-    'first_movement'); both are always returned as `rt_response` / `rt_firstmove`.
-
-    Returns every trial of the session (including no-go trials and neutral-block trials),
-    so `prev_choice` reflects the true 1-back sequence. Filtering happens in `filter_trials`.
-    """
+    """Convert one session's raw IBL trials table into unfiltered derived trial variables."""
     if rt_source not in RT_SOURCES:
         raise ValueError(f"rt_source must be one of {sorted(RT_SOURCES)}, got {rt_source!r}")
     missing = [c for c in _REQUIRED_RAW if c not in raw.columns]
@@ -113,11 +88,7 @@ def filter_trials(
     rt_min: float = RT_MIN,
     rt_max: float = RT_MAX_STANDARD,
 ) -> Tuple[pd.DataFrame, Dict[str, int]]:
-    """
-    Apply the exclusion filters in sequence and report how many trials each removed.
-
-    Order: neutral (p_left = 0.5) block -> no-go / missing RT -> RT < rt_min -> RT > rt_max.
-    """
+    """Apply the exclusion filters in sequence and report how many trials each removed."""
     counts: Dict[str, int] = {"n_input": int(len(df))}
     keep = df["prior"].to_numpy() != 0
     counts["dropped_neutral_block"] = int((~keep).sum())
@@ -144,12 +115,7 @@ def build_subject_table(
     rt_min: float = RT_MIN,
     rt_max: float = RT_MAX_STANDARD,
 ) -> Tuple[pd.DataFrame, Dict[str, int]]:
-    """
-    Concatenate (time-ordered) parsed sessions of one mouse, filter, and index trials 0..N-1.
-
-    Returns the extended table (contract columns first, then extended columns) and
-    summed exclusion counts.
-    """
+    """Concatenate (time-ordered) parsed sessions of one mouse, filter, and index trials 0..N-1."""
     kept, totals = [], {}
     for sess in sessions:
         sub, counts = filter_trials(sess, rt_min=rt_min, rt_max=rt_max)
@@ -164,12 +130,7 @@ def build_subject_table(
 
 
 def session_qc(raw: pd.DataFrame) -> Dict[str, float]:
-    """
-    Per-session quality-control statistics used for session / mouse selection.
-
-    easy_accuracy: fraction of responded trials with |contrast| >= 0.25 where the
-    mouse chose the stimulus side.
-    """
+    """Per-session quality-control statistics used for session / mouse selection."""
     parsed = parse_session_trials(raw, subject_id="qc")
     responded = parsed["choice"] != 0
     easy = responded & (parsed["contrast"].abs() >= EASY_CONTRAST)
@@ -191,12 +152,7 @@ def session_qc(raw: pd.DataFrame) -> Dict[str, float]:
 
 
 def validate_contract(df: pd.DataFrame) -> None:
-    """
-    Assert that `df` conforms to the Section 3.1 Trial DataFrame schema.
-
-    Works on both synthetic (Track A) and empirical (Track B) tables.
-    Raises AssertionError describing the first violated rule.
-    """
+    """Assert that `df` conforms to the Section 3.1 Trial DataFrame schema."""
     for col in CONTRACT_COLUMNS:
         assert col in df.columns, f"Missing required contract column: {col}"
     core = df[CONTRACT_COLUMNS]

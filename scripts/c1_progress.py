@@ -1,15 +1,4 @@
-"""
-Progress of the C1 fits: how many (mouse, model, seed) fits each variant has finished.
-
-    python scripts/c1_progress.py              # all variants
-    python scripts/c1_progress.py robust       # one variant
-    python scripts/c1_progress.py robust --out results/c1_replication    # the replication cohort
-    watch -n 60 python scripts/c1_progress.py robust
-
-Reads the fit caches in results/c1/ (written after every finished fit), so it works while a job is running
-and needs nothing from SLURM. M3 fits (~3x the cost of M1/M2) are dispatched first, so the count rises slowly
-at the start and quickly at the end.
-"""
+"""Progress of the C1 fits: how many (mouse, model, seed) fits each variant has finished."""
 
 import os
 import sys

@@ -1,6 +1,4 @@
-"""
-Visualization module for publication-grade recovery benchmarks and psychometric curves.
-"""
+"""Visualization module for publication-grade recovery benchmarks and psychometric curves."""
 
 from .plots_recovery import (
     plot_parameter_recovery,

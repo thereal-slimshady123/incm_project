@@ -1,16 +1,4 @@
-"""
-Empirical psychometric and chronometric analysis (Track B, Joshua Koilpillai).
-
-- Psychometric curves:  P(Right) vs signed contrast, with Wilson intervals and a 4-parameter
-  lapse-corrected logistic fit  P(R | c) = gamma + (1 - gamma - lam) / (1 + exp(-(c - mu) / sigma))
-  (mu = point of subjective equality, sigma = slope scale; gamma = P(Right) for strongly LEFT
-  stimuli, i.e. the lapse / error rate on left stimuli; lam = P(Left) for strongly RIGHT stimuli).
-- Prior shift:          horizontal shift of the psychometric curve between 80/20 and 20/80 blocks.
-- Chronometric curves:  mean / median RT vs signed contrast (optionally split by outcome).
-- Conditional accuracy: accuracy as a function of RT bin (speed-accuracy diagnostics).
-
-Every function takes any Section 3.1 trial DataFrame (empirical, simulated or mock).
-"""
+"""Empirical psychometric and chronometric analysis (Track B, Joshua Koilpillai)."""
 
 from typing import Dict, Optional, Sequence
 
@@ -36,16 +24,9 @@ def psychometric_function(c, mu: float, sigma: float, gamma: float, lam: float) 
     return gamma + (1.0 - gamma - lam) * expit((c - mu) / sigma)
 
 
-# ---------------------------------------------------------------------------
 # Tables
-# ---------------------------------------------------------------------------
 def psychometric_table(df: pd.DataFrame, by: Sequence[str] = ("subject_id", "prior")) -> pd.DataFrame:
-    """
-    P(Right) per signed contrast and grouping keys, with 95% Wilson intervals.
-
-    Returns columns: *by, contrast, n, n_right, p_right, ci_lo, ci_hi.
-    Trials with the neutral prior (0) are dropped when grouping by prior.
-    """
+    """P(Right) per signed contrast and grouping keys, with 95% Wilson intervals."""
     require_columns(df)
     d = biased_trials(df) if "prior" in by else df
     d = d.assign(_right=(d["choice"] == 1).astype(int))
@@ -64,17 +45,7 @@ def chronometric_table(
     by: Sequence[str] = ("subject_id", "prior"),
     by_outcome: bool = False,
 ) -> pd.DataFrame:
-    """
-    Mean / median RT per signed contrast and grouping keys.
-
-    Parameters
-    ----------
-    by_outcome : bool
-        Split by correct / error (choice == sign(contrast)). 0% contrast trials have no
-        correct answer and are excluded in this mode.
-
-    Returns columns: *by, [correct,] contrast, n, mean_rt, sem_rt, median_rt, q25_rt, q75_rt.
-    """
+    """Mean / median RT per signed contrast and grouping keys."""
     require_columns(df)
     d = biased_trials(df) if "prior" in by else df
     keys = list(by)
@@ -113,11 +84,7 @@ def rt_quantile_table(
 
 
 def accuracy_by_rt_bin(df: pd.DataFrame, n_bins: int = 5, by: Sequence[str] = ("subject_id",)) -> pd.DataFrame:
-    """
-    Conditional accuracy function: accuracy (non-zero contrasts) per within-group RT quantile bin.
-
-    Returns columns: *by, bin (0 = fastest), rt_median, n, accuracy.
-    """
+    """Conditional accuracy function: accuracy (non-zero contrasts) per within-group RT quantile bin."""
     require_columns(df)
     d = df[df["contrast"] != 0].copy()
     d["correct"] = (np.sign(d["contrast"]) == d["choice"]).astype(float)
@@ -143,9 +110,7 @@ def across_subject(table: pd.DataFrame, value: str, keys: Sequence[str]) -> pd.D
     return out
 
 
-# ---------------------------------------------------------------------------
 # Psychometric fitting
-# ---------------------------------------------------------------------------
 def _nll(theta, c, n, k) -> float:
     p = np.clip(psychometric_function(c, *theta), 1e-9, 1 - 1e-9)
     return float(-np.sum(k * np.log(p) + (n - k) * np.log1p(-p)))
@@ -172,17 +137,7 @@ def fit_psychometric(
     seed: int = 0,
     return_boot: bool = False,
 ) -> Dict[str, object]:
-    """
-    Maximum-likelihood fit of the lapse-corrected logistic to P(Right) vs signed contrast.
-
-    The data in `df` are pooled as given (filter to one mouse / one block beforehand).
-    With `n_boot > 0`, parametric bootstrap 95% intervals (`<param>_lo`, `<param>_hi`) are added.
-
-    Returns
-    -------
-    dict
-        mu, sigma, gamma, lam, nll, success, n_trials, n_contrasts (+ CIs / `boot` array).
-    """
+    """Maximum-likelihood fit of the lapse-corrected logistic to P(Right) vs signed contrast."""
     require_columns(df)
     g = df.assign(_right=(df["choice"] == 1).astype(int)).groupby("contrast")["_right"].agg(["size", "sum"])
     c = g.index.to_numpy(dtype=float)
@@ -238,11 +193,7 @@ def _count_arrays(g: pd.DataFrame, contrasts: np.ndarray, codes: np.ndarray, n_c
 
 
 def _cluster_boot_mu(g: pd.DataFrame, cluster_col: str, n_boot: int, seed: int, starts: Dict[float, tuple]):
-    """
-    Cluster (e.g. session) bootstrap of the block-specific PSEs: whole clusters are resampled with
-    replacement (the same draw for both blocks), so within-session dependence widens the intervals.
-    Returns an array (n_boot, 2) of (mu_right_block, mu_left_block).
-    """
+    """Cluster (e.g. session) bootstrap of the block-specific PSEs: whole clusters are resampled with replacement (the same draw for both blocks), so within-session dependence widens the intervals. Returns an array (n_boot, 2) of (mu_right_block, mu_left_block)."""
     codes, _ = pd.factorize(g[cluster_col])
     nc = int(codes.max()) + 1
     contrasts = np.sort(g["contrast"].unique().astype(float))
@@ -266,19 +217,7 @@ def prior_shift(
     seed: int = 0,
     cluster_col: Optional[str] = None,
 ) -> pd.DataFrame:
-    """
-    Block-prior shift of the psychometric curve for each mouse.
-
-    Fits each mouse's right-biased (prior = +1) and left-biased (prior = -1) blocks separately.
-    `shift = mu_left_block - mu_right_block` is in contrast units and positive when the mouse
-    behaves as if the stimulus were more rightward in the right-biased block, i.e. a bias
-    toward the block's likelier side. The per-block lapse parameters are returned too
-    (`gamma_*_block`, `lam_*_block`), because the prior can also act on the asymptotes.
-
-    Bootstrap intervals come from paired resampling of the choice counts (binomial, trial
-    level). With `cluster_col` (e.g. 'session_eid') whole sessions are resampled instead, which
-    respects the within-session dependence of trials and gives wider, more honest intervals.
-    """
+    """Block-prior shift of the psychometric curve for each mouse."""
     require_columns(df)
     if cluster_col is not None:
         require_columns(df, (cluster_col,))

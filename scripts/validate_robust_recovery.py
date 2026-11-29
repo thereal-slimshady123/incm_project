@@ -1,23 +1,4 @@
-"""
-Model recovery for the ROBUST C1 model class (Wilson & Collins 2019, rule 5), at the fitted parameters.
-
-For every mouse and every generating model G in {M1, M2, M3}: take that mouse's robust-variant fit of G (lapse
-mixture, inferred prior, wide bounds; results/c1/c1_robust_best_fits.csv), replay the mouse's own trials through it
-once (same trial count, same inferred-prior covariate, lapses included), then fit M1, M2 and M3 to the synthetic data
-with exactly the robust settings and re-score them on a common seed, as in the real analysis.
-
-This asks the question the C1 claims depend on: if a mouse really were M1 (or M2, M3) with the parameters we fitted,
-would the pipeline say so? It is conservative: each synthetic data set gets one fit seed (the real fits got three).
-
-    python scripts/validate_robust_recovery.py --n-jobs 38            # 10 mice x 3 generators x 3 fits = 90 fits
-    python scripts/validate_robust_recovery.py --smoke                # seconds, end-to-end check
-    # round 4: the robust variant at the 5.0 s cutoff, from the round-4 fits in results/c1_5p0
-    python scripts/validate_robust_recovery.py --variant robust --rt-max 5.0 --n-jobs 38
-
-Writes results/recovery/robust_model_recovery.csv (one row per fit; resumable) and
-results/recovery/robust_model_recovery_summary.md (confusion matrix, delta-BIC under each generator); with
---variant robust --rt-max 5.0 the files are robust_5p0_model_recovery*.
-"""
+"""Model recovery for the ROBUST C1 model class (Wilson & Collins 2019, rule 5), at the fitted parameters."""
 
 import argparse
 import os

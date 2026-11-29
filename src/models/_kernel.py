@@ -1,12 +1,4 @@
-"""
-Numba-compiled Euler-Maruyama kernel for the DDM simulator.
-
-Each trial runs its own time loop with a private SplitMix64 random stream seeded
-from (seed, stream_id). A trial's noise sequence therefore depends only on the
-seed and its stream id, never on the parameters or on other trials, which keeps
-Common Random Numbers valid across objective evaluations without storing a noise
-matrix. Trials that share a stream id receive identical noise.
-"""
+"""Numba-compiled Euler-Maruyama kernel for the DDM simulator."""
 
 import numpy as np
 
@@ -60,16 +52,7 @@ if HAVE_NUMBA:
         s_v, z_range, x0_lim, dt, sigma, t_max, upper, dyn,
         choices_out, dtime_out,
     ):
-        """
-        Simulate every trial to a boundary crossing or t_max.
-
-        base_drift : drift without across-trial variability, per trial
-        mean_x0    : starting point without across-trial variability, per trial
-        z_range    : width of the uniform starting-point variability (s_z * a)
-        x0_lim     : starting points are clipped to [-x0_lim, x0_lim]
-        upper      : upper boundary at the start of each step (lower is -upper)
-        dyn        : M3 dynamic bias factor per step (zeros for other models)
-        """
+        """Simulate every trial to a boundary crossing or t_max."""
         n_trials = base_drift.shape[0]
         n_steps = upper.shape[0]
         noise_scale = sigma * np.sqrt(dt)

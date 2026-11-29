@@ -1,8 +1,4 @@
-"""
-Track B empirical-analysis package: psychometrics, chronometrics, Conditional Bias Function,
-heterogeneity profiling, RT-tail diagnostics (`tails`, Week 3 / C2) and a synthetic mock-data generator for harness testing.
-Author: Joshua Koilpillai (2024101128)
-"""
+"""Track B empirical-analysis package: psychometrics, chronometrics, Conditional Bias Function, heterogeneity profiling, RT-tail diagnostics (`tails`, Week 3 / C2) and a synthetic mock-data generator for harness testing."""
 
 from .cbf import (
     bootstrap_cbf,

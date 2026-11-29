@@ -1,7 +1,4 @@
-"""
-Figures for the C2 (boundary dynamics / urgency) analysis. Inputs are the tables produced by
-`src.optimization.c2`; every function returns the figure and optionally saves it.
-"""
+"""Figures for the C2 (boundary dynamics / urgency) analysis."""
 
 from typing import Dict, Optional, Sequence
 
@@ -24,11 +21,7 @@ def plot_bound_comparison(
     save_path: Optional[str] = None,
     title: str = "C2: collapsing vs fixed bound, per mouse",
 ) -> plt.Figure:
-    """
-    One panel per variant (e.g. '2.5 s cutoff', '5.0 s cutoff'; each value a `c2.bound_table`): delta-BIC of the Weibull
-    fit relative to the fixed-bound fit per mouse (negative = the collapsing bound is better). Grey band = inconclusive
-    range, horizontal line = cohort mean.
-    """
+    """One panel per variant (e.g."""
     col = f"d{metric}_weibull_vs_fixed"
     with plt.rc_context(_RC):
         fig, axes = plt.subplots(1, len(tables), figsize=(5.6 * len(tables), 4.4), squeeze=False)
@@ -78,10 +71,7 @@ def plot_invariance(
     save_path: Optional[str] = None,
     title: str = "C2: is the C1 comparison the same under a collapsing bound?",
 ) -> plt.Figure:
-    """
-    Per model pair (M1 vs M2, M3 vs M2): each mouse's delta-BIC under the fixed bound (x) against the Weibull bound (y).
-    Points on the diagonal = unchanged by the bound; the same sign on both axes = the same preferred model.
-    """
+    """Per model pair (M1 vs M2, M3 vs M2): each mouse's delta-BIC under the fixed bound (x) against the Weibull bound (y)."""
     pairs = [("M1", "M2"), ("M3", "M2")]
     with plt.rc_context(_RC):
         fig, axes = plt.subplots(1, len(pairs), figsize=(5.4 * len(pairs), 4.8))
@@ -113,11 +103,7 @@ def plot_tail_diagnostics(
     title: str = "C2: RT tail, mice vs fitted fixed and collapsing bounds",
     exclude: Optional[Sequence[str]] = None,
 ) -> plt.Figure:
-    """
-    Left: survival curve P(RT > t) (log axis). Middle: hazard in 0.5 s windows (rising hazard = urgency, falling = a mixture
-    of slow processes). Right: accuracy for |contrast| >= 25% in fixed RT windows (urgency predicts decay toward chance).
-    Cohort mean +- SEM over mice for the data, cohort mean for the model predictions.
-    """
+    """Left: survival curve P(RT > t) (log axis)."""
     tt = {k: (v[~v["subject_id"].isin(exclude)] if exclude else v) for k, v in tt.items()}
     with plt.rc_context(_RC):
         fig, axes = plt.subplots(1, 3, figsize=(15, 4.4))

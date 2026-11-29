@@ -1,34 +1,4 @@
-"""
-Command-line runner for Week 3, C1 (prior mechanism): fit M1 (start point z), M2 (drift bias v_b) and
-M3 (dynamic bias b(t)) to the 10 IBL mice, build the BIC tables and the model-vs-data CBF overlays.
-Author: Parth Dhodapkar's Week 3 role (run by Joshua Koilpillai)
-
-Usage:
-    python run_c1.py fit      [--seeds 12345 777] [--n-jobs 12]   # the long step (resumable)
-    python run_c1.py analyze                                      # tables, statistics, figures (minutes)
-    python run_c1.py all
-    python run_c1.py fit --variant no_history --n-jobs 6          # sensitivity: no choice-history drift v_h (~35 min)
-    python run_c1.py fit --variant joint --n-jobs 12              # follow-up: combined z + v_b model (~1.5 h)
-    python run_c1.py fit --variant wide_bounds --n-jobs 12        # sensitivity: t0 >= 0.02, s_z <= 1.2 (~2 h)
-    python run_c1.py smoke                                        # tiny end-to-end check on 3 mice
-
-Robust C1 (v2), see README section "Robust C1" and scripts/ada_c1_robust.sbatch:
-    python run_c1.py fit --variant lapse  --n-jobs 40     # wide bounds + lapse/contaminant mixture, 3 seeds
-    python run_c1.py fit --variant robust --n-jobs 40     # ... + trial-by-trial inferred prior (ideal observer)
-    python run_c1.py rescore --variant robust             # common-seed high-precision re-scoring of every fit
-    python run_c1.py fit --variant fastguess --n-jobs 38  # robust + prior-biased fast-guess component
-    python run_c1.py fit --variant robust_tau --n-jobs 38 # robust M3 with a finer tau_b grid (merged as robust_finetau)
-    python run_c1.py analyze                              # also writes c1_<variant>_* tables when those fits exist
-    # replication cohort (data/processed/replication/, built by `run_track_b.py --replication`):
-    python run_c1.py all --variant robust --cohort data/processed/replication/cohort_rt2p5.parquet \\
-        --extended data/processed/replication/cohort_extended.parquet --out results/c1_replication
-
-Round 4 (scripts/ada_round4.sbatch): the robust variants at the 5.0 s cutoff with the truncation-aware likelihood. The
-2.5 s cutoff dropped the slow trials, which are where M3's growing bias would differ most from M2:
-    python run_c1.py all --variant robust --rt-max 5.0 --out results/c1_5p0 --n-jobs 38
-    python run_c1.py all --variant fastguess --rt-max 5.0 --out results/c1_5p0 --n-jobs 38
-    python run_c1.py analyze --rt-max 5.0 --out results/c1_5p0
-"""
+"""Command-line runner for Week 3, C1 (prior mechanism): fit M1 (start point z), M2 (drift bias v_b) and M3 (dynamic bias b(t)) to the 10 IBL mice, build the BIC tables and the model-vs-data CBF overlays."""
 
 import argparse
 import os
@@ -69,9 +39,7 @@ SMOKE_RESCORE = dict(n_sim_per_cond=150, seed=2024)
 
 
 def variant_overrides(variant: str, rt_max: float = 2.5) -> dict:
-    """fit_ddm keywords that define a variant's model (the same ones are needed to re-score its fits).
-
-    `rt_max` above 2.5 s switches to the truncation-aware likelihood (`rt_window`), as used for C2 at 5.0 s."""
+    """fit_ddm keywords that define a variant's model (the same ones are needed to re-score its fits)."""
     kw = {}
     if variant in ("wide_bounds", "lapse", "robust", "fastguess", "robust_tau"):
         kw["param_bounds"] = WIDE_BOUNDS
@@ -89,10 +57,7 @@ def variant_overrides(variant: str, rt_max: float = 2.5) -> dict:
 
 
 def load_cohort(path: str, inferred: bool = False, extended: str = EXTENDED, rt_max: float = 2.5) -> pd.DataFrame:
-    """The cohort (2.5 or 5.0 s); with `inferred`, plus `prior_inferred` / `prior_model` (binned) from the ideal observer.
-
-    cohort_extended holds the 5.0 s trials, so the 5.0 s cohort uses all of its rows and the 2.5 s cohort the
-    `rt_in_2p5` ones."""
+    """The cohort (2.5 or 5.0 s); with `inferred`, plus `prior_inferred` / `prior_model` (binned) from the ideal observer."""
     cohort = pd.read_parquet(path)
     if inferred:
         from src.data.inferred_prior import attach_inferred_prior

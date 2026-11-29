@@ -1,12 +1,4 @@
-"""
-Wilson & Collins (2019) Model Recovery Pipeline (Rule 5).
-
-Generates synthetic datasets under competing prior mechanisms (M1, M2, M3),
-fits each dataset with all candidate models, and calculates:
-1. BIC-based Confusion Matrix P(Fitted M_j | True M_i)
-2. Inversion Matrix P(True M_i | Fitted M_j)
-Verifies absence of model mimicry and confirms > 85% identifiability.
-"""
+"""Wilson & Collins (2019) Model Recovery Pipeline (Rule 5)."""
 
 from typing import List, Dict, Optional, Any, Tuple
 import os
@@ -32,9 +24,7 @@ def _run_single_model_recovery_step(
     n_sim_per_cond: int,
     seed: int,
 ) -> Dict[str, Any]:
-    """
-    Simulate under true_model, fit with M1, M2, M3, return BICs.
-    """
+    """Simulate under true_model, fit with M1, M2, M3, return BICs."""
     rng = np.random.default_rng(seed)
     true_params = sample_random_parameters(true_model, rng=rng)
 
@@ -90,33 +80,7 @@ def run_model_recovery(
     output_dir: str = "results/recovery",
     seed: int = 101,
 ) -> Tuple[pd.DataFrame, np.ndarray]:
-    """
-    Run full model recovery pipeline across M1, M2, M3.
-
-    Parameters
-    ----------
-    n_datasets_per_model : int
-        Number of datasets simulated per generative model (e.g. 50).
-    n_trials : int
-        Trial count per simulated dataset (default 1000).
-    n_jobs : int
-        Parallel CPU workers.
-    maxiter : int
-        Nelder-Mead iterations.
-    n_sim_per_cond : int
-        Simulation resolution per condition.
-    output_dir : str
-        Directory to save results and figures.
-    seed : int
-        Master random seed.
-
-    Returns
-    -------
-    df_results : pd.DataFrame
-        Complete table of all simulation runs and BICs.
-    confusion_counts : np.ndarray
-        Shape (3, 3) count matrix of True vs. Fitted models.
-    """
+    """Run full model recovery pipeline across M1, M2, M3."""
     os.makedirs(output_dir, exist_ok=True)
     rng = np.random.default_rng(seed)
 

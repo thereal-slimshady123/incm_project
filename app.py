@@ -1,14 +1,4 @@
-"""
-Interactive demo of the INCM project (run with:  streamlit run app.py).
-
-Tabs:
-  1. Simulator   - live DDM simulation of M1 / M2 / M3; shows why the CBF shape separates them.
-  2. C1 results  - the final fits (RTs up to 5.0 s), main and replication cohorts, read from results/.
-  3. C2 results  - fixed vs Weibull-collapsing bounds and the RT tail, read from results/c2/.
-  4. Validation  - parameter and model recovery, read from results/recovery/.
-
-Nothing is fitted live: tabs 2-4 only read the saved result tables.
-"""
+"""Interactive demo of the INCM project (run with: streamlit run app.py)."""
 
 import io
 import os
@@ -77,9 +67,7 @@ def reset_sim_defaults():
         st.session_state[k] = v
 
 
-# ----------------------------------------------------------------------------------------------------------------
-# Sidebar: How to use this demo
-# ----------------------------------------------------------------------------------------------------------------
+# sidebar guide
 with st.sidebar:
     st.header("How to use this demo")
     st.markdown(
@@ -118,7 +106,7 @@ with st.sidebar:
         )
 
 
-# ----------------------------------------------------------------------------------------------------------------
+# main header & tabs
 st.title("How does the block prior enter the mouse's decision?")
 st.caption("Drift diffusion models of IBL mice. Parth Dhodapkar & Joshua Koilpillai, INCM (Evidence Accumulation, Q27). "
            "Full write-up: report/report.pdf · See the **sidebar** for a step-by-step guide.")
@@ -126,9 +114,7 @@ st.caption("Drift diffusion models of IBL mice. Parth Dhodapkar & Joshua Koilpil
 tab_sim, tab_c1, tab_c2, tab_val = st.tabs(["1. Simulator", "2. C1 results", "3. C2 results", "4. Validation"])
 
 
-# ================================================================================================================
-# 1. SIMULATOR
-# ================================================================================================================
+# 1. simulator
 @st.cache_data(show_spinner=False)
 def simulate_model_summary(model_type, a, k, t0, v_h, bound_type, lam, gamma, specific_items, n_trials, seed):
     """Simulate a single model and return only the lightweight arrays/metrics needed for plotting."""
@@ -255,9 +241,7 @@ def render_tab_sim():
             "in 7/10 mice.")
 
 
-# ================================================================================================================
-# 2. C1 RESULTS
-# ================================================================================================================
+# 2. c1 results
 @st.cache_data(show_spinner=False)
 def plot_c1_bic(folder, variant):
     bic = load(f"{folder}/c1_{variant}_bic_table.csv")
@@ -361,9 +345,7 @@ def render_tab_c1():
                "BIC ties in the main cohort, but the CBF shape favours M2 and the replication cohort favours it on BIC too.")
 
 
-# ================================================================================================================
-# 3. C2 RESULTS
-# ================================================================================================================
+# 3. c2 results
 @st.cache_data(show_spinner=False)
 def plot_c2_panels():
     bt = load("c2/c2_trunc_5p0_bound_table_M2.csv")
@@ -449,9 +431,7 @@ def render_tab_c2():
                    "predicts, the opposite of what urgency would do. The C1 answer is the same under both bounds.")
 
 
-# ================================================================================================================
-# 4. VALIDATION
-# ================================================================================================================
+# 4. validation
 @st.cache_data(show_spinner=False)
 def get_model_recovery_summary():
     rec = load("recovery/robust_5p0_model_recovery.csv")
@@ -510,7 +490,7 @@ def render_tab_val():
                  use_container_width=True)
 
 
-# ----------------------------------------------------------------------------------------------------------------
+# render tabs
 with tab_sim:
     render_tab_sim()
 

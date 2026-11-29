@@ -1,18 +1,4 @@
-"""
-Vectorized Euler-Maruyama Drift Diffusion Model (DDM) Simulator.
-
-Supports:
-- Three prior mechanisms:
-    * M1: Starting Point Bias (x(0) = a * z * prior)
-    * M2: Drift Bias (v(t) = v_sensory + v_h * y_{t-1} + v_b * prior)
-    * M3: Dynamic Bias, a drift bias that grows with elapsed time: v(t) = v + prior * b_max * t / (t + tau_b).
-      Its accumulated effect on x accelerates, which is what makes the prior's influence grow with RT (rising CBF).
-      M2 is its limit as tau_b -> 0. (A bias added to x that saturates would act like a delayed start-point shift
-      and give a falling CBF; a bias added to x that grows linearly is a constant drift bias, i.e. M2.)
-- Boundary dynamics: Fixed (+-a) and Weibull collapsing boundaries
-- Trial-to-trial variabilities: Starting point (s_z) and drift rate (s_v)
-- Standardized Section 3.1 Trial DataFrame output schema
-"""
+"""Vectorized Euler-Maruyama Drift Diffusion Model (DDM) Simulator."""
 
 import os
 from typing import Dict, Any, Optional, Union
@@ -27,10 +13,7 @@ if HAVE_NUMBA:
 
 
 class DDMSimulator:
-    """
-    High-performance Euler-Maruyama DDM Simulator.
-    Simulates thousands of trials vectorized across time steps.
-    """
+    """High-performance Euler-Maruyama DDM Simulator. Simulates thousands of trials vectorized across time steps."""
 
     def __init__(
         self,
@@ -84,61 +67,7 @@ class DDMSimulator:
         rng: Optional[np.random.Generator] = None,
         stream_ids: Optional[np.ndarray] = None,
     ) -> pd.DataFrame:
-        """
-        Simulate a batch of trials.
-
-        Parameters
-        ----------
-        params : dict
-            Model parameters:
-            - 'a': boundary height (> 0)
-            - 't0': non-decision time in seconds (> 0)
-            - 'k': sensory sensitivity (> 0)
-            - 'beta': contrast non-linearity exponent (default 1.0)
-            - 'v_h': choice history weight (optional, default 0.0)
-            - 'v_0': neutral side-bias drift offset, independent of the prior (default 0.0)
-            - 'z_0': neutral side-bias starting-point offset as a fraction of a (default 0.0)
-            - 'z': starting point bias parameter (for M1; in [-1, 1], default 0.0)
-            - 'v_b': drift bias parameter (for M2; default 0.0)
-            - 'b_max': dynamic bias ceiling (for M3; default 0.0)
-            - 'tau_b': dynamic bias growth rate (for M3; seconds, default 0.3)
-            - 's_v': trial-to-trial drift variability std (optional, default 0.0)
-            - 's_z': trial-to-trial starting point variability range (optional, default 0.0)
-            - 'lam': Weibull scale parameter (for collapsing bounds; default 1.5)
-            - 'gamma': Weibull shape parameter (for collapsing bounds; default 2.0)
-        contrasts : np.ndarray
-            1D array of signed contrasts, c in [-1.0, 1.0].
-        priors : np.ndarray
-            1D array of block priors (-1.0 for left-biased, +1.0 for right-biased, 0.0 for neutral).
-        prev_choices : np.ndarray, optional
-            1D array of previous choices (-1 for Left, +1 for Right, 0 for neutral/start).
-        model_type : str
-            'M1' (Starting Point), 'M2' (Drift Bias), 'M3' (Dynamic Bias), or
-            'JOINT' (starting point + drift bias, for z vs v_b trade-off tests).
-        bound_type : str
-            'fixed' or 'weibull'.
-        subject_id : str
-            Identifier for generated trials.
-        rng : np.random.Generator, optional
-            Numpy random generator for reproducibility / CRN.
-        stream_ids : np.ndarray, optional
-            Noise stream index per trial. Trials sharing a stream receive identical
-            noise and variability draws (used to chain choice history exactly).
-            Defaults to one stream per trial.
-
-        Notes
-        -----
-        Each trial's noise sequence is fixed by the seed and its stream id, regardless
-        of parameters (numba: private per-stream generator; numpy: noise drawn for every
-        stream at every step). This keeps Common Random Numbers valid across objective
-        evaluations.
-
-        Returns
-        -------
-        pd.DataFrame
-            DataFrame adhering to Section 3.1 contract:
-            columns: ['subject_id', 'trial_idx', 'contrast', 'prior', 'prev_choice', 'choice', 'rt']
-        """
+        """Simulate a batch of trials."""
         contrasts = np.asarray(contrasts, dtype=np.float64)
         priors = np.asarray(priors, dtype=np.float64)
         n_trials = len(contrasts)
@@ -336,9 +265,7 @@ def simulate_ddm(
     dt: float = 0.001,
     t_max: float = 2.5,
 ) -> pd.DataFrame:
-    """
-    Standard top-level functional API adhering to Section 3.2 Model API specification.
-    """
+    """Standard top-level functional API adhering to Section 3.2 Model API specification."""
     rng = np.random.default_rng(seed)
 
     if contrasts is None or priors is None:
@@ -401,14 +328,7 @@ def _simulate_chained(
     subject_id: str,
     rng: np.random.Generator,
 ) -> pd.DataFrame:
-    """
-    Simulate a session in which prev_choice is the agent's own previous choice.
-
-    Each trial t >= 1 is simulated twice in one vectorized pass, once with
-    prev_choice = -1 and once with +1, sharing the same noise stream. Walking the
-    chain then picks the copy matching the choice actually made on trial t-1,
-    which is exactly equivalent to sequential trial-by-trial simulation.
-    """
+    """Simulate a session in which prev_choice is the agent's own previous choice."""
     n_trials = len(contrasts)
     rest = np.arange(1, n_trials)
     trial_of_row = np.concatenate(([0], rest, rest))

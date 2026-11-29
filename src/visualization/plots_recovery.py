@@ -1,13 +1,4 @@
-"""
-Publication-Grade Visualizations for Computational Modeling Recovery (Wilson & Collins, 2019).
-
-Generates:
-1. True vs. Recovered Parameter Scatterplots with Pearson r, RMSE, and slope.
-2. Parameter Error Correlation Matrix (Corr(Delta theta_i, Delta theta_j)).
-3. Model Recovery Confusion and Inversion Matrices (BIC-based).
-4. Diagnostic Conditional Bias Functions (CBF; White & Poldrack, 2014).
-5. Psychometric (accuracy) & Chronometric (RT) curves.
-"""
+"""Publication-Grade Visualizations for Computational Modeling Recovery (Wilson & Collins, 2019)."""
 
 from typing import List, Dict, Optional, Tuple
 import numpy as np
@@ -35,10 +26,7 @@ def plot_parameter_recovery(
     save_path: Optional[str] = None,
     title: str = "Wilson & Collins Parameter Recovery (Rule 4)",
 ) -> plt.Figure:
-    """
-    Plot ground-truth vs. recovered parameters with identity line,
-    linear regression slope, Pearson r, and RMSE.
-    """
+    """Plot ground-truth vs. recovered parameters with identity line, linear regression slope, Pearson r, and RMSE."""
     if param_names is None:
         param_names = [col.replace("true_", "") for col in recovery_df.columns if col.startswith("true_")]
 
@@ -118,10 +106,7 @@ def plot_error_correlation_matrix(
     save_path: Optional[str] = None,
     title: str = "Parameter Estimation Error Correlation Matrix: Corr(Δθ_i, Δθ_j)",
 ) -> plt.Figure:
-    """
-    Computes and plots the error correlation matrix Corr(Delta theta_i, Delta theta_j).
-    Crucial for Wilson & Collins Rule 4 to rule out trade-offs / cross-talk (e.g. z vs. v_b).
-    """
+    """Computes and plots the error correlation matrix Corr(Delta theta_i, Delta theta_j)."""
     if param_names is None:
         param_names = [col.replace("true_", "") for col in recovery_df.columns if col.startswith("true_")]
 
@@ -167,10 +152,7 @@ def plot_model_recovery_confusion(
     save_path: Optional[str] = None,
     title_prefix: str = "Wilson & Collins Model Recovery (Rule 5)",
 ) -> Tuple[plt.Figure, plt.Figure]:
-    """
-    Generates side-by-side Confusion Matrix P(Fit | True) and Inversion Matrix P(True | Fit).
-    Demonstrates absence of model mimicry.
-    """
+    """Generates side-by-side Confusion Matrix P(Fit | True) and Inversion Matrix P(True | Fit)."""
     # 1. Confusion Matrix: Normalized by Row (True Model)
     row_sums = confusion_counts.sum(axis=1, keepdims=True)
     conf_matrix = np.divide(confusion_counts, np.maximum(row_sums, 1))
@@ -223,15 +205,7 @@ def plot_model_recovery_confusion(
 
 
 def compute_cbf_curve(trials_df: pd.DataFrame, n_bins: int = 5) -> Tuple[np.ndarray, np.ndarray]:
-    """
-    Conditional Bias Function (CBF; White & Poldrack, 2014):
-        Delta P(Right) = P(Right | Prior Right) - P(Right | Prior Left)
-    evaluated across RT quantile bins; returns (median RT per bin, CBF per bin).
-
-    Uses the contrast-STRATIFIED estimator of `src.empirical.cbf` (ambiguous stimuli, |contrast| <= 0.125):
-    in the IBL task, and in `simulate_ddm`, the stimulus side is correlated with the block, so the raw
-    difference of choice rates would also contain the stimulus statistics, not only the prior's effect.
-    """
+    """Conditional Bias Function (CBF; White & Poldrack, 2014): Delta P(Right) = P(Right | Prior Right) - P(Right | Prior Left) evaluated across RT quantile bins; returns (median RT per bin, CBF per bin)."""
     try:
         return cbf_curve(trials_df, n_bins=n_bins)
     except ValueError:      # too few ambiguous trials: fall back to every contrast (still stratified)
@@ -243,13 +217,7 @@ def plot_cbf(
     save_path: Optional[str] = None,
     title: str = "Diagnostic Conditional Bias Functions (CBF; White & Poldrack, 2014)",
 ) -> plt.Figure:
-    """
-    Overlays CBF curves:
-    - M1 (Starting Point): Falling bias with RT
-    - M2 (Drift Bias): Flat bias across RT
-    - M3 (Dynamic Bias): Rising bias with RT
-    - Empirical (if provided): mouse data
-    """
+    """Overlays CBF curves: M1 (Starting Point): Falling bias with RT M2 (Drift Bias): Flat bias across RT M3 (Dynamic Bias): Rising bias with RT Empirical (if provided): mouse data"""
     fig, ax = plt.subplots(figsize=(7.5, 4.8))
 
     colors = {
@@ -291,9 +259,7 @@ def plot_psychometric_chronometric(
     sim_df: Optional[pd.DataFrame] = None,
     save_path: Optional[str] = None,
 ) -> plt.Figure:
-    """
-    Plots psychometric sigmoid (P(Right) vs signed contrast) and chronometric curve (mean RT vs contrast).
-    """
+    """Plots psychometric sigmoid (P(Right) vs signed contrast) and chronometric curve (mean RT vs contrast)."""
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.5))
 
     for prior_val, color, lbl in [(1.0, "#2b83ba", "Right Prior (80/20)"), (-1.0, "#d7191c", "Left Prior (20/80)")]:

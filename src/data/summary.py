@@ -1,6 +1,4 @@
-"""
-Summary statistics for the processed IBL cohort (one row per mouse + cohort total).
-"""
+"""Summary statistics for the processed IBL cohort (one row per mouse + cohort total)."""
 
 from typing import Dict
 
@@ -39,22 +37,7 @@ def summarize_cohort(
     labs: Dict[str, str],
     rt_max: float,
 ) -> pd.DataFrame:
-    """
-    Build the per-mouse summary table for one RT cutoff.
-
-    Parameters
-    ----------
-    cohort : pd.DataFrame
-        Contract-conformant table of all mice at this cutoff.
-    exclusion_counts : dict
-        subject -> counts returned by `preprocess.build_subject_table`.
-    session_counts : dict
-        subject -> number of included sessions.
-    labs : dict
-        subject -> lab name.
-    rt_max : float
-        RT cutoff this table was built with (recorded in the output).
-    """
+    """Build the per-mouse summary table for one RT cutoff."""
     rows = []
     for subj, g in cohort.groupby("subject_id", sort=False):
         ex = exclusion_counts[subj]

@@ -1,25 +1,4 @@
-"""
-C1 (prior mechanism) analysis, Week 3: turns per-mouse fits of M1 (starting point z), M2 (drift
-bias v_b) and M3 (dynamic bias b(t)) into the model-comparison tables, the across-mouse statistics
-and the model-vs-data Conditional Bias Function (CBF) comparison.
-
-Everything here works on plain DataFrames (the output of `fit_cohort` and Section 3.1 trial tables), so it
-is testable without running any fits.
-
-Design decisions
-----------------
-* Replicate fits. The simulated QMP likelihood is noisy and Nelder-Mead stops at different local
-  optima for different seeds (BIC spread of tens of points on one real mouse). `fit_cohort(seeds=...)`
-  therefore runs independent replicates; `collapse_replicates` keeps the best-BIC replicate (a bad
-  run can only be too high, never too low, up to Monte-Carlo noise in the final NLL) and records
-  the replicate spread, which `noise_floor` pools over all fits into one estimate of the
-  between-run SD. A model difference is called *decisive* only if it exceeds both the usual BIC
-  threshold of 10 and about 2.8 pooled SDs (95% for a difference of two noisy fits).
-* ΔBIC convention: delta = BIC(model) - BIC(reference); NEGATIVE = model beats the reference.
-* Tests are across mice (the unit of replication): paired Wilcoxon signed-rank, paired t on the
-  per-mouse BICs, an exact sign test, and a bootstrap CI over mice; p-values are Holm-adjusted over
-  the three model pairs.
-"""
+"""C1 (prior mechanism) analysis, Week 3: turns per-mouse fits of M1 (starting point z), M2 (drift bias v_b) and M3 (dynamic bias b(t)) into the model-comparison tables, the across-mouse statistics and the model-vs-data Conditional Bias Function (CBF) comparison."""
 
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
@@ -45,15 +24,10 @@ DECISIVE_MIN_DELTA = 10.0     # conventional "strong" BIC evidence
 DECISIVE_SD_MULT = 2.8        # 1.96 * sqrt(2): 95% band for the difference of two fits with equal noise
 
 
-# --------------------------------------------------------------------------------------------
 # Replicates, noise, tables
-# --------------------------------------------------------------------------------------------
 
 def collapse_replicates(fits: pd.DataFrame) -> pd.DataFrame:
-    """
-    One row per (mouse, model, bound, rt_max): the replicate with the lowest BIC, plus
-    `n_reps`, `bic_spread` (max - min over replicates; 0 for a single run) and `bic_mean`.
-    """
+    """One row per (mouse, model, bound, rt_max): the replicate with the lowest BIC, plus `n_reps`, `bic_spread` (max - min over replicates; 0 for a single run) and `bic_mean`."""
     fits = fits.reset_index(drop=True)
     if "seed" not in fits.columns:
         fits["seed"] = 0
@@ -66,12 +40,7 @@ def collapse_replicates(fits: pd.DataFrame) -> pd.DataFrame:
 
 
 def noise_floor(fits: pd.DataFrame) -> Dict[str, float]:
-    """
-    Pooled between-run SD of the fitted BIC from replicate fits of the same (mouse, model).
-
-    With R replicates per fit the unbiased pooled variance is mean over fits of var(bic, ddof=1).
-    Returns {'sd', 'n_fits', 'median_spread', 'max_spread'}; sd is NaN without replicates.
-    """
+    """Pooled between-run SD of the fitted BIC from replicate fits of the same (mouse, model)."""
     g = fits.groupby(KEYS)["bic"]
     var = g.var(ddof=1).dropna()
     spread = g.max() - g.min()
@@ -90,12 +59,7 @@ def decisive_threshold(sd: float) -> float:
 
 def bic_table(best: pd.DataFrame, metric: str = "bic", rt_max: float = 2.5, bound: str = "fixed",
               threshold: float = DECISIVE_MIN_DELTA) -> pd.DataFrame:
-    """
-    Per-mouse model-comparison table (one row per mouse) from `collapse_replicates` output:
-    the criterion of each model, ΔBIC against baseline M2 (negative = better than M2), the pairwise
-    M1-vs-M3 difference, the winner, the margin to the runner-up and an evidence label
-    ('decisive' if the margin exceeds `threshold`, else 'inconclusive').
-    """
+    """Per-mouse model-comparison table (one row per mouse) from `collapse_replicates` output: the criterion of each model, ΔBIC against baseline M2 (negative = better than M2), the pairwise M1-vs-M3 difference, the winner, the margin to the runner-up and an evidence label ('decisive' if the margin exceeds `threshold`, else 'inconclusive')."""
     d = best[(best["rt_max"] == rt_max) & (best["bound"] == bound)]
     wide = d.pivot(index="subject_id", columns="model", values=metric)
     wide = wide[[m for m in MODELS if m in wide.columns]]
@@ -123,9 +87,7 @@ def bic_weights(table: pd.DataFrame, metric: str = "bic") -> pd.DataFrame:
     return pd.DataFrame(w, columns=[f"w_{c.split('_')[-1]}" for c in cols], index=table["subject_id"]).reset_index()
 
 
-# --------------------------------------------------------------------------------------------
 # Across-mouse statistics
-# --------------------------------------------------------------------------------------------
 
 def _holm(p: Sequence[float]) -> np.ndarray:
     p = np.asarray(p, dtype=float)
@@ -140,15 +102,7 @@ def _holm(p: Sequence[float]) -> np.ndarray:
 
 def pairwise_tests(table: pd.DataFrame, metric: str = "bic", n_boot: int = 10000, seed: int = 0,
                    pairs: Sequence[Tuple[str, str]] = PAIRS) -> pd.DataFrame:
-    """
-    Paired across-mouse tests of every model pair (A vs B) on the per-mouse criterion.
-    `mean_delta` = mean over mice of (A - B); negative favours A.
-
-    Columns: n_mice, mean_delta, median_delta, sum_delta (log group Bayes factor x 2 for BIC),
-    ci_lo/ci_hi (bootstrap over mice), n_first_better / n_second_better (mice favouring A / B), sign_p (exact two-sided), wilcoxon_p, ttest_p,
-    dz (paired Cohen's d) and Holm-adjusted p for the three tests. `pairs` selects the model pairs
-    (default M1/M2/M3; ('JOINT', 'M2') etc. need `bic_JOINT` in the table, see `joint_comparison`).
-    """
+    """Paired across-mouse tests of every model pair (A vs B) on the per-mouse criterion."""
     rng = np.random.default_rng(seed)
     rows = []
     for a, b in pairs:
@@ -193,10 +147,7 @@ def winner_counts(table: pd.DataFrame) -> pd.DataFrame:
 
 
 def subset_summary(table: pd.DataFrame, subsets: Dict[str, Optional[Sequence[str]]], metric: str = "bic") -> pd.DataFrame:
-    """
-    Pairwise tests repeated on mouse subsets, e.g. {'all': None, 'excluding lapse-affected': LAPSE_AFFECTED}.
-    A value is the list of mice to EXCLUDE (None = nobody). Long table with a `subset` column.
-    """
+    """Pairwise tests repeated on mouse subsets, e.g."""
     parts = []
     for name, excl in subsets.items():
         t = table if not excl else table[~table["subject_id"].isin(list(excl))]
@@ -205,9 +156,7 @@ def subset_summary(table: pd.DataFrame, subsets: Dict[str, Optional[Sequence[str
     return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame()
 
 
-# --------------------------------------------------------------------------------------------
 # Model-vs-data CBF
-# --------------------------------------------------------------------------------------------
 
 def _edges(tab: pd.DataFrame) -> np.ndarray:
     return np.r_[tab["rt_lo"].to_numpy(), tab["rt_hi"].iloc[-1]]
@@ -234,13 +183,7 @@ def predicted_cbf(
     emp: Optional[pd.DataFrame] = None,
     prior_col: str = "prior",
 ) -> pd.DataFrame:
-    """
-    Posterior-predictive CBF of every fitted (mouse, model): the mouse's own trial covariates are
-    replayed `n_rep` times through the fitted model and scored on the mouse's EMPIRICAL RT bin edges,
-    so predicted and observed bins are directly comparable. Returns a long table
-    (subject_id, model, bin, rt_median, cbf, n_trials, n_sim). `prior_col` is the prior covariate the
-    fits used (see `simulate_from_fit`); the CBF is always split by the true block.
-    """
+    """Posterior-predictive CBF of every fitted (mouse, model): the mouse's own trial covariates are replayed `n_rep` times through the fitted model and scored on the mouse's EMPIRICAL RT bin edges, so predicted and observed bins are directly comparable."""
     emp = emp if emp is not None else empirical_cbf(cohort, n_bins, max_abs_contrast)
     rows = []
     for _, r in best[(best["bound"] == bound) & (best["rt_max"] == rt_max) & (best["model"].isin(models))].iterrows():
@@ -255,12 +198,7 @@ def predicted_cbf(
 
 
 def cbf_fit_table(emp: pd.DataFrame, pred: pd.DataFrame, shapes: Optional[pd.DataFrame] = None) -> pd.DataFrame:
-    """
-    Per (mouse, model) agreement between predicted and empirical CBF:
-    `rmse` (ΔP(Right) units), `chi2_per_bin` (squared error in units of the empirical
-    analytic SE; independent-trial SEs, so descriptive), `slope_pred`, `slope_emp`, `slope_err`.
-    `shapes` (optional `cbf_slopes.csv` from Track B) adds the empirical shape label.
-    """
+    """Per (mouse, model) agreement between predicted and empirical CBF: `rmse` (ΔP(Right) units), `chi2_per_bin` (squared error in units of the empirical analytic SE; independent-trial SEs, so descriptive), `slope_pred`, `slope_emp`, `slope_err`."""
     e = emp.set_index(["subject_id", "bin"])
     rows = []
     for (subj, model), g in pred.groupby(["subject_id", "model"]):
@@ -304,11 +242,7 @@ def cbf_model_tests(fit_table: pd.DataFrame, value: str = "rmse",
 
 
 def concordance(table: pd.DataFrame, emp_shapes: pd.DataFrame, fit_table: pd.DataFrame) -> pd.DataFrame:
-    """
-    Per mouse: BIC winner, empirical CBF shape (Track B), the shape the winner predicts (M1 falling,
-    M2 flat, M3 rising) and whether they agree; plus the model whose predicted CBF is closest to
-    the data (smallest RMSE) and the winner's own predicted slope.
-    """
+    """Per mouse: BIC winner, empirical CBF shape (Track B), the shape the winner predicts (M1 falling, M2 flat, M3 rising) and whether they agree; plus the model whose predicted CBF is closest to the data (smallest RMSE) and the winner's own predicted slope."""
     out = table[["subject_id", "winner", "evidence"]].merge(
         emp_shapes[["subject_id", "shape", "slope"]].rename(columns={"shape": "emp_shape", "slope": "emp_slope"}), on="subject_id")
     out["winner_shape"] = out["winner"].map(MODEL_SHAPE)
@@ -323,11 +257,7 @@ JOINT_PAIRS: Tuple[Tuple[str, str], ...] = (("JOINT", "M2"), ("JOINT", "M1"), ("
 
 def joint_comparison(best: pd.DataFrame, joint_best: pd.DataFrame, metric: str = "bic", rt_max: float = 2.5,
                      bound: str = "fixed") -> pd.DataFrame:
-    """
-    Per-mouse comparison of the combined start-point + drift-bias model (JOINT, one extra parameter) with
-    M1/M2/M3: criterion of every model, JOINT minus each of the others (negative = JOINT better) and the
-    fitted z and v_b. Both inputs come from `collapse_replicates`.
-    """
+    """Per-mouse comparison of the combined start-point + drift-bias model (JOINT, one extra parameter) with M1/M2/M3: criterion of every model, JOINT minus each of the others (negative = JOINT better) and the fitted z and v_b."""
     both = pd.concat([best, joint_best], ignore_index=True)
     d = both[(both["rt_max"] == rt_max) & (both["bound"] == bound)]
     wide = d.pivot(index="subject_id", columns="model", values=metric).add_prefix(f"{metric}_")
@@ -349,11 +279,7 @@ def parameter_table(best: pd.DataFrame, rt_max: float = 2.5, bound: str = "fixed
 
 
 def at_bound(best: pd.DataFrame, tol: float = 0.02, bounds: Optional[Dict[str, Tuple[float, float]]] = None) -> pd.DataFrame:
-    """
-    Parameters sitting at (within `tol` of the range of) their search bounds. Such fits are
-    effectively constrained, and an M3 `b_max` at 0 or an `s_*` at 0 is informative, not a failure.
-    `bounds` overrides the default search bounds (pass the same `param_bounds` the fits used).
-    """
+    """Parameters sitting at (within `tol` of the range of) their search bounds."""
     from .fit import PARAM_SPECS
     rows = []
     for _, r in best.iterrows():
@@ -368,9 +294,7 @@ def at_bound(best: pd.DataFrame, tol: float = 0.02, bounds: Optional[Dict[str, T
     return pd.DataFrame(rows, columns=["subject_id", "model", "param", "value", "bound"])
 
 
-# --------------------------------------------------------------------------------------------
 # Calibrated CBF-shape test (M2 vs M3) and the prior covariate
-# --------------------------------------------------------------------------------------------
 
 def cbf_slope_bootstrap(
     cohort: pd.DataFrame,
@@ -385,18 +309,7 @@ def cbf_slope_bootstrap(
     emp: Optional[pd.DataFrame] = None,
     prior_col: str = "prior",
 ) -> pd.DataFrame:
-    """
-    Parametric bootstrap of the CBF slope: is the mouse's observed CBF slope what its fitted M2 (or M3) would
-    produce in an experiment of the same size?
-
-    For every (mouse, model) the mouse's own low-contrast trials (the only ones the CBF uses) are replayed
-    `n_boot` times through the fitted model; each replay is one synthetic data set of the real size, binned on
-    the mouse's empirical RT edges, giving the sampling distribution of the slope under that model. Returns one
-    row per (mouse, model): observed slope, the null mean / SD, a two-sided percentile p-value, and the Gaussian
-    log-likelihood of the observed slope. `loglik_M2 - loglik_M3` (see `cbf_slope_lr`) is a per-mouse evidence
-    measure calibrated for sampling noise. Parameter uncertainty is NOT included (the fitted values are treated
-    as known), so p-values are somewhat too small.
-    """
+    """Parametric bootstrap of the CBF slope: is the mouse's observed CBF slope what its fitted M2 (or M3) would produce in an experiment of the same size?"""
     emp = emp if emp is not None else empirical_cbf(cohort, n_bins, max_abs_contrast)
     rows = []
     sel = best[(best["bound"] == bound) & (best["rt_max"] == rt_max) & (best["model"].isin(models))]
@@ -420,10 +333,7 @@ def cbf_slope_bootstrap(
 
 
 def cbf_slope_lr(boot: pd.DataFrame, a: str = "M2", b: str = "M3") -> Tuple[pd.DataFrame, Dict[str, float]]:
-    """
-    Per-mouse log-likelihood ratio of the observed CBF slope, model `a` vs `b` (positive favours `a`), and the
-    across-mouse summary (sum = log Bayes factor of the slope data, mean, mice favouring each model, Wilcoxon p).
-    """
+    """Per-mouse log-likelihood ratio of the observed CBF slope, model `a` vs `b` (positive favours `a`), and the across-mouse summary (sum = log Bayes factor of the slope data, mean, mice favouring each model, Wilcoxon p)."""
     w = boot.pivot(index="subject_id", columns="model", values="loglik")
     lr = (w[a] - w[b]).rename("loglr").reset_index()
     d = lr["loglr"].to_numpy()
@@ -437,13 +347,7 @@ def cbf_slope_lr(boot: pd.DataFrame, a: str = "M2", b: str = "M3") -> Tuple[pd.D
 
 
 def prior_covariate_comparison(cohort: pd.DataFrame, cols: Sequence[str] = ("prior", "prior_inferred")) -> pd.DataFrame:
-    """
-    Model-free check of which prior covariate the mice's CHOICES follow: per mouse, a logistic regression
-    P(Right) ~ contrast level (one coefficient per signed contrast) + previous choice + prior covariate,
-    fitted once with each column in `cols` (same number of parameters), compared by log-likelihood.
-    A higher log-likelihood for the inferred prior means the choices track the ideal observer's belief
-    (lagging after block switches) better than the true block label.
-    """
+    """Model-free check of which prior covariate the mice's CHOICES follow: per mouse, a logistic regression P(Right) ~ contrast level (one coefficient per signed contrast) + previous choice + prior covariate, fitted once with each column in `cols` (same number of parameters), compared by log-likelihood."""
     from scipy.optimize import minimize as _min
 
     def nll_fit(X, y):

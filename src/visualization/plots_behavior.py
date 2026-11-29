@@ -1,11 +1,4 @@
-"""
-Behavioural plots for the empirical (Track B) analyses: psychometric / chronometric curves,
-Conditional Bias Functions and mouse heterogeneity. Joshua Koilpillai.
-
-All functions take any Section 3.1 trial DataFrame (or the tables produced by `src.empirical`),
-return the matplotlib Figure, and optionally save it. They never change global matplotlib
-settings (a local `rc_context` is used) and are backend-agnostic.
-"""
+"""Behavioural plots for the empirical (Track B) analyses: psychometric / chronometric curves, Conditional Bias Functions and mouse heterogeneity."""
 
 from typing import Dict, Optional, Sequence
 
@@ -56,10 +49,7 @@ def plot_psychometric_chronometric_cohort(
     save_path: Optional[str] = None,
     title: str = "Cohort psychometric and chronometric functions",
 ) -> plt.Figure:
-    """
-    Cohort psychometric (P(Right)) and chronometric (mean RT) curves for each block prior.
-    Thin lines = individual mice; markers with bars = mean ± SEM across mice.
-    """
+    """Cohort psychometric (P(Right)) and chronometric (mean RT) curves for each block prior."""
     require_columns(df)
     psy = psychometric_table(df)
     chrono = chronometric_table(df)
@@ -144,13 +134,7 @@ def plot_cbf_cohort(
     save_path: Optional[str] = None,
     title: str = "Empirical Conditional Bias Function",
 ) -> plt.Figure:
-    """
-    Cohort CBF over RT quintiles: thin lines = mice, bold = mean ± SEM across mice.
-
-    `overlay` maps a label to per-bin CBF values (length n_bins) for model predictions, e.g.
-    {'M1': cbf_array, ...} in Week 3. Bins are plotted by quantile index so models with
-    different RT scales can be compared directly.
-    """
+    """Cohort CBF over RT quintiles: thin lines = mice, bold = mean ± SEM across mice."""
     coh = cohort_cbf(curves)
     with plt.rc_context(_RC):
         fig, ax = plt.subplots(figsize=(6.4, 4.4))
@@ -248,10 +232,7 @@ def plot_cbf_sensitivity(
     n_boot: int = 200,
     save_path: Optional[str] = None,
 ) -> plt.Figure:
-    """
-    Cohort CBF under alternative analysis settings, e.g.
-    {'0% contrast only': {'max_abs_contrast': 0.0}, '|c| <= 0.125': {...}, 'all contrasts': {...}}.
-    """
+    """Cohort CBF under alternative analysis settings, e.g."""
     with plt.rc_context(_RC):
         fig, ax = plt.subplots(figsize=(6.4, 4.4))
         for (label, kwargs), color in zip(settings.items(), ("#1f77b4", "#2ca02c", "#d62728", "#9467bd")):

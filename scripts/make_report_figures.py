@@ -1,14 +1,4 @@
-"""
-Print-ready figures for the IEEE report (report/figs/*.pdf), redrawn from the saved result tables.
-
-The analysis figures in results/figures/ are drawn large and in a sans-serif font for screens; scaled into a 3.5 in
-IEEE column their text ends up around 4 pt. This script draws each report figure at its final printed size (column
-width 3.5 in, text width 7.16 in) in Times at 8 pt, as vector PDFs, so LaTeX includes them without rescaling.
-Nothing is refitted or re-simulated except the small illustrative simulation of Fig. 1.
-
-    python scripts/make_report_figures.py            # all figures
-    python scripts/make_report_figures.py concept    # one figure: concept | cbf | behaviour | dbic | tail
-"""
+"""Print-ready figures for the IEEE report (report/figs/*.pdf), redrawn from the saved result tables."""
 import os
 import sys
 

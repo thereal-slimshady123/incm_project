@@ -1,15 +1,4 @@
-"""
-IBL ONE API loader: session discovery, trial-table download and mouse selection.
-
-Track B (Joshua Koilpillai): connects to the public IBL Alyx database (openalyx),
-finds standard `biasedChoiceWorld` training sessions (alternating 20/80 and 80/20
-blocks), downloads their trial tables and selects the 10-mouse cohort.
-
-Only `_ibl_trials.table.pqt` is needed, so the lighter `ONE-api` package suffices
-and the heavy `ibllib` package is not required. Legacy sessions that lack this table
-(and therefore `firstMovement_times`, which would need raw wheel data and `ibllib`) are
-excluded; they are recorded with status 'no_table' in the QC output.
-"""
+"""IBL ONE API loader: session discovery, trial-table download and mouse selection."""
 
 import glob
 import os
@@ -38,14 +27,7 @@ DEFAULT_CACHE_DIR = os.path.join(PROJECT_ROOT, "data", "raw", "ONE")
 
 
 def get_one(cache_dir: str = DEFAULT_CACHE_DIR):
-    """
-    Connect to the public IBL Alyx database with the shared public credentials.
-
-    Parameters
-    ----------
-    cache_dir : str
-        Local directory where ONE caches downloaded datasets (default `data/raw/ONE`).
-    """
+    """Connect to the public IBL Alyx database with the shared public credentials."""
     from one.api import ONE
 
     os.makedirs(cache_dir, exist_ok=True)
@@ -61,15 +43,7 @@ def get_one(cache_dir: str = DEFAULT_CACHE_DIR):
 
 
 def list_candidate_sessions(one) -> pd.DataFrame:
-    """
-    List all standard biased-protocol training sessions on openalyx.
-
-    Returns
-    -------
-    pd.DataFrame
-        One row per session: ['eid', 'subject', 'lab', 'date', 'number', 'task_protocol'],
-        sorted by subject, date and session number.
-    """
+    """List all standard biased-protocol training sessions on openalyx."""
     eids, details = one.search(task_protocol="biasedChoiceWorld", project=IBL_PROJECT, details=True)
     rows = []
     for eid, d in zip(eids, details):
@@ -90,11 +64,7 @@ def list_candidate_sessions(one) -> pd.DataFrame:
 
 
 def load_session_trials(one, eid: str) -> Optional[pd.DataFrame]:
-    """
-    Download (or read from cache) the raw ALF trials table of one session.
-
-    Returns None if the session has no `_ibl_trials.table.pqt` (legacy sessions).
-    """
+    """Download (or read from cache) the raw ALF trials table of one session."""
     datasets = sorted(one.list_datasets(eid, filename=TRIALS_TABLE))
     if not datasets:
         return None
@@ -121,18 +91,7 @@ def evaluate_sessions(
     n_workers: int = 6,
     verbose: bool = True,
 ) -> pd.DataFrame:
-    """
-    Download the trials table of every session and compute per-session QC statistics.
-
-    Results are cached in `qc_path` (CSV) so interrupted runs resume where they stopped;
-    ONE itself caches the downloaded files.
-
-    Returns
-    -------
-    pd.DataFrame
-        `sessions` plus the columns produced by `preprocess.session_qc` and a `status`
-        column ('ok', 'no_table', 'bad_table', or an error message).
-    """
+    """Download the trials table of every session and compute per-session QC statistics."""
     done: Dict[str, dict] = {}
     if qc_path and os.path.exists(qc_path):
         prev = pd.read_csv(qc_path)
@@ -184,13 +143,7 @@ def refresh_qc_from_cache(
     qc_path: Optional[str] = None,
     verbose: bool = True,
 ) -> pd.DataFrame:
-    """
-    Recompute the per-session QC statistics from the locally cached trial tables (no network).
-
-    Use after the QC definition changes (e.g. the RT definition behind `n_valid_trials`) so the
-    cached numbers stay consistent with `preprocess.session_qc`. Sessions whose table is not in
-    the cache keep their previous row. `sessions` needs ['eid', 'subject', 'lab', 'date', 'number'].
-    """
+    """Recompute the per-session QC statistics from the locally cached trial tables (no network)."""
     rows, missing = [], 0
     for r in sessions.itertuples():
         hits = glob.glob(os.path.join(
@@ -223,22 +176,7 @@ def select_mice(
     min_easy_accuracy: float = 0.80,
     max_per_lab: int = 2,
 ) -> Tuple[pd.DataFrame, pd.DataFrame]:
-    """
-    Deterministically select the cohort of trained mice.
-
-    A session qualifies if its table loaded, it has >= `min_trials` trials, both block
-    types (p_left 0.2 and 0.8) occur, and accuracy on easy trials (|contrast| >= 0.25)
-    is >= `min_easy_accuracy`. A mouse qualifies with >= `min_sessions` qualifying
-    sessions. Mice are ranked by total valid trials (descending, ties broken by name)
-    and picked greedily with at most `max_per_lab` mice per lab.
-
-    Returns
-    -------
-    mice : pd.DataFrame
-        Ranking of all qualifying mice with a `selected` flag.
-    sessions : pd.DataFrame
-        `session_qc_df` with a boolean `qualifies` column.
-    """
+    """Deterministically select the cohort of trained mice."""
     s = session_qc_df.copy()
     s["qualifies"] = (
         (s["status"] == "ok")
@@ -276,14 +214,7 @@ def select_mice(
 def load_selected_sessions(
     one, sessions: pd.DataFrame, subjects: List[str]
 ) -> Dict[str, List[Tuple[dict, pd.DataFrame]]]:
-    """
-    Load raw trial tables for all qualifying sessions of the selected subjects.
-
-    Returns
-    -------
-    dict
-        subject -> list of (session metadata dict, raw trials DataFrame), in time order.
-    """
+    """Load raw trial tables for all qualifying sessions of the selected subjects."""
     out: Dict[str, List[Tuple[dict, pd.DataFrame]]] = {}
     for subj in subjects:
         sub = sessions[(sessions["subject"] == subj) & (sessions["qualifies"])]

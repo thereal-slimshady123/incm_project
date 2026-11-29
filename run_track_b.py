@@ -1,22 +1,4 @@
-"""
-Command-Line Runner for Track B: IBL Data Ingestion & Behavioural Preprocessing.
-Author: Joshua Koilpillai (2024101128)
-Course: Introduction to Neural and Cognitive Modeling (INCM)
-
-Usage:
-    python run_track_b.py --all                 # list -> download + QC -> select -> process
-    python run_track_b.py --qc                  # list candidate sessions, download all, compute QC
-    python run_track_b.py --select              # select the 10 mice from cached QC (keeps an existing cohort)
-    python run_track_b.py --refresh-qc          # recompute session QC from the local cache (offline)
-    python run_track_b.py --process             # build data/processed/ for the selected mice
-    python run_track_b.py --empirical           # execute the Week 2 empirical baseline notebook
-    python run_track_b.py --test                # run pytest suite
-    python run_track_b.py --replication         # replication cohort: next 10 ranked mice -> data/processed/replication/
-
-Add --reselect to rebuild the cohort ranking from scratch instead of keeping the cohort already
-stored in data/processed/mice_selection.csv, and --rt-source first_movement for the alternative
-RT definition (default: response time, see src/data/preprocess.py).
-"""
+"""Command-Line Runner for Track B: IBL Data Ingestion & Behavioural Preprocessing."""
 
 import argparse
 import os
@@ -111,11 +93,7 @@ def step_qc(data_dir: str, cache_dir: str, n_workers: int) -> pd.DataFrame:
 
 
 def step_select(data_dir: str, n_mice: int, reselect: bool = False):
-    """
-    Rank qualifying mice and pick the cohort. An existing cohort in mice_selection.csv is kept
-    (the ranking columns are refreshed) unless `reselect` is set: the cohort must not change
-    silently when the QC definition does.
-    """
+    """Rank qualifying mice and pick the cohort."""
     p = _paths(data_dir)
     os.makedirs(p["processed"], exist_ok=True)
     cand = _read_cached(p, "candidates")
@@ -141,10 +119,7 @@ def step_select(data_dir: str, n_mice: int, reselect: bool = False):
 
 
 def build_cohort_files(loaded: dict, subjects: list, labs: dict, processed_dir: str, rt_source: str = DEFAULT_RT_SOURCE):
-    """
-    Parse the downloaded sessions of `subjects` and write the Section 3.1 cohort files (2.5 s and 5.0 s cutoffs, per-mouse
-    files, cohort_extended, manifest, summary) into `processed_dir`. Shared by the main cohort and the replication set.
-    """
+    """Parse the downloaded sessions of `subjects` and write the Section 3.1 cohort files (2.5 s and 5.0 s cutoffs, per-mouse files, cohort_extended, manifest, summary) into `processed_dir`."""
     manifest_rows = []
     parsed: dict = {}
     for subj, items in loaded.items():
@@ -214,11 +189,7 @@ REPLICATION_DIR = os.path.join("processed", "replication")
 
 
 def select_replication(mice: pd.DataFrame, frozen: list, n_mice: int = 10, max_per_lab: int = 2) -> list:
-    """
-    Replication cohort: the next `n_mice` qualifying mice in the SAME ranking that chose the original cohort
-    (total valid trials), skipping the frozen original mice, with at most `max_per_lab` new mice per lab.
-    Deterministic and decided before any of their data are fitted.
-    """
+    """Replication cohort: the next `n_mice` qualifying mice in the SAME ranking that chose the original cohort (total valid trials), skipping the frozen original mice, with at most `max_per_lab` new mice per lab."""
     picked, per_lab = [], {}
     for row in mice.itertuples():
         if row.subject in frozen or len(picked) >= n_mice:
@@ -247,10 +218,7 @@ def step_replication(data_dir: str, cache_dir: str, n_mice: int = 10, rt_source:
 
 
 def step_empirical(timeout: int = 1800) -> str:
-    """
-    Execute notebooks/02_track_b_empirical_baseline.ipynb in place. The notebook writes the
-    Week 2 tables to results/empirical/ and figures to results/figures/empirical/.
-    """
+    """Execute notebooks/02_track_b_empirical_baseline.ipynb in place."""
     import nbformat
     from nbclient import NotebookClient
 

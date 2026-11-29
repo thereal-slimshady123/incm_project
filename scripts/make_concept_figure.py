@@ -1,14 +1,4 @@
-"""
-Explanatory figure for the report (report/figs/concept_models.pdf): how M1, M2 and M3 put the prior into the DDM
-and which conditional bias function (CBF) each one predicts. This module holds the model terms and the small
-simulation; the print-ready figure is drawn by scripts/make_report_figures.py (Times, 8 pt, column width).
-
-Left: the average path of the decision variable on a zero-contrast trial when the prior favours "right" (no noise,
-so only the prior moves it). Right: the CBF from a small simulation of each model at zero contrast, i.e. how much
-more often the mouse would choose the expected side, by response-time quintile.
-
-    python scripts/make_concept_figure.py     # same as: python scripts/make_report_figures.py concept
-"""
+"""Explanatory figure for the report (report/figs/concept_models.pdf): how M1, M2 and M3 put the prior into the DDM and which conditional bias function (CBF) each one predicts."""
 import os
 
 import matplotlib

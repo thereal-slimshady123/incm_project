@@ -1,10 +1,4 @@
-"""
-Quantile Maximum Probability (QMP; Heathcote et al., 2002) Objective Function.
-
-Divides reaction time distributions into quantiles {0.1, 0.3, 0.5, 0.7, 0.9}
-per stimulus condition and response boundary, computing multinomial log-likelihood
-and BIC for model adjudication.
-"""
+"""Quantile Maximum Probability (QMP; Heathcote et al., 2002) Objective Function."""
 
 from typing import Dict, List, Tuple, Any, Optional
 import numpy as np
@@ -13,10 +7,7 @@ from scipy.special import ndtr
 
 
 class QMPDataset:
-    """
-    Prepared empirical dataset with precomputed RT quantile bin edges
-    and observed frequency counts per condition and choice.
-    """
+    """Prepared empirical dataset with precomputed RT quantile bin edges and observed frequency counts per condition and choice."""
 
     def __init__(
         self,
@@ -64,9 +55,7 @@ class QMPDataset:
         self._prepare_conditions(trials_df)
 
     def _prepare_conditions(self, df: pd.DataFrame):
-        """
-        Group trials by condition (group_cols) and compute empirical quantile bin edges.
-        """
+        """Group trials by condition (group_cols) and compute empirical quantile bin edges."""
         grouped = df.groupby(self.group_cols, observed=False)
 
         for key, group in grouped:
@@ -130,25 +119,7 @@ def compute_qmp_nll(
     qmp_data: QMPDataset,
     eps: float = 1e-5,
 ) -> Tuple[float, float]:
-    """
-    Compute Quantile Maximum Probability Negative Log-Likelihood (NLL) and G^2.
-
-    Parameters
-    ----------
-    simulated_df : pd.DataFrame
-        Simulated trials from DDM forward pass.
-    qmp_data : QMPDataset
-        Target dataset with empirical bin edges and observed counts.
-    eps : float
-        Numerical epsilon to prevent log(0).
-
-    Returns
-    -------
-    nll : float
-        Multinomial negative log-likelihood.
-    g_squared : float
-        Neyman / Pearson G^2 statistic.
-    """
+    """Compute Quantile Maximum Probability Negative Log-Likelihood (NLL) and G^2."""
     if qmp_data.window is not None:
         raise NotImplementedError("compute_qmp_nll does not support windowed datasets; use compute_qmp_nll_blocks")
     total_nll = 0.0
@@ -210,20 +181,7 @@ def compute_qmp_nll(
 
 
 class Lapse:
-    """
-    Lapse / contaminant mixture applied analytically to the QMP bin probabilities.
-
-    With probability `rate` a trial is not a diffusion decision: its choice is Right with probability
-    `p_right[i]` (one value per condition i of the dataset, so a lapse may depend on the block prior) and its
-    RT is uniform on `rt_range`. The predicted probability of (choice, RT bin) in condition i is then
-        (1 - rate) * P_ddm(choice, bin) + rate * P_lapse(choice) * |bin ∩ rt_range| / |rt_range|.
-    Because the uniform covers both fast and slow RTs, the same component also absorbs fast guesses and
-    slow disengaged responses that no diffusion process produces.
-
-    `extra` adds further components of the same form, as (rate, p_right, rt_range) tuples, e.g. a FAST-GUESS
-    component (anticipatory responses: RT uniform on a short window above the RT cutoff, choice biased by the
-    prior). The diffusion weight is then 1 - rate - sum of the extra rates.
-    """
+    """Lapse / contaminant mixture applied analytically to the QMP bin probabilities."""
 
     def __init__(self, rate: float, p_right: np.ndarray, rt_range: Tuple[float, float], extra=None):
         self.components = []
@@ -259,22 +217,7 @@ def compute_qmp_nll_blocks(
     bandwidth: Optional[float] = None,
     lapse: Optional[Lapse] = None,
 ) -> float:
-    """
-    Fast QMP negative log-likelihood for simulations laid out in condition blocks.
-
-    Equivalent to compute_qmp_nll when simulated trial j belongs to condition
-    j // n_sim_per_cond, in the order of qmp_data.conditions (the layout built by
-    DDMFitter). Avoids a pandas groupby on every objective evaluation.
-
-    bandwidth : float, optional
-        If given, each simulated RT is spread over the bins with a Gaussian kernel of
-        this width (seconds) instead of being counted in exactly one bin. Under CRN a
-        hard count is a step function of the parameters (nothing changes until an RT
-        crosses a bin edge), which stalls Nelder-Mead on flat steps; the kernel makes
-        the objective continuous. Keep it small relative to the bin widths.
-    lapse : Lapse, optional
-        Mixes a lapse / contaminant component into every bin probability (see `Lapse`). None = pure DDM.
-    """
+    """Fast QMP negative log-likelihood for simulations laid out in condition blocks."""
     if qmp_data.window is not None:
         return _qmp_nll_blocks_windowed(sim_choices, sim_rts, qmp_data, n_sim_per_cond, eps, bandwidth, lapse)
     if bandwidth:
@@ -350,16 +293,7 @@ def _qmp_nll_blocks_windowed(
     bandwidth: Optional[float],
     lapse: Optional[Lapse] = None,
 ) -> float:
-    """
-    Truncation-aware QMP NLL for a dataset built with `window=(rt_lo, rt_hi)`.
-
-    The observed counts are conditional on rt_lo <= RT <= rt_hi, so the model probability of
-    (choice, bin) is its simulated mass in that bin DIVIDED BY the simulated mass of the whole window
-    (both choices) in the same condition: P(choice, bin | RT in window). Simulated RTs outside the
-    window (anticipations below rt_lo, slow responses and timeouts above rt_hi) are removed from both
-    numerator and denominator, exactly as the data filter removed them. With a `bandwidth`, each
-    simulated RT is spread over the bins with a Gaussian kernel as in the unwindowed smoothed version.
-    """
+    """Truncation-aware QMP NLL for a dataset built with `window=(rt_lo, rt_hi)`."""
     lo, hi = qmp_data.window
     total_nll = 0.0
     for i, cond in enumerate(qmp_data.conditions):
@@ -398,32 +332,12 @@ def _qmp_nll_blocks_windowed(
 
 
 def compute_bic(nll: float, n_params: int, n_trials: int) -> float:
-    """
-    Bayesian Information Criterion (BIC):
-        BIC = 2 * NLL + k * ln(N)
-
-    Parameters
-    ----------
-    nll : float
-        Negative log-likelihood.
-    n_params : int
-        Number of free model parameters (k).
-    n_trials : int
-        Total number of observed trials (N).
-
-    Returns
-    -------
-    float
-        BIC score (lower is better).
-    """
+    """Bayesian Information Criterion (BIC): BIC = 2 * NLL + k * ln(N)"""
     if n_trials <= 0:
         return np.inf
     return 2.0 * nll + n_params * np.log(n_trials)
 
 
 def compute_aic(nll: float, n_params: int) -> float:
-    """
-    Akaike Information Criterion (AIC):
-        AIC = 2 * NLL + 2 * k
-    """
+    """Akaike Information Criterion (AIC): AIC = 2 * NLL + 2 * k"""
     return 2.0 * nll + 2.0 * n_params

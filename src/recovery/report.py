@@ -1,11 +1,4 @@
-"""
-Consolidated Wilson & Collins (2019) recovery report: checks the plan's Week 2 acceptance criteria
-against the CSVs written by `run_parameter_recovery` / `run_model_recovery`.
-
-    Rule 4 (parameters): Pearson r > 0.8, slope close to 1, and no parameter cross-talk
-                         (error correlations Corr(dθ_i, dθ_j) near 0, in particular z vs v_b)
-    Rule 5 (models):     BIC confusion matrix with > 85% recovery of every generating mechanism
-"""
+"""Consolidated Wilson & Collins (2019) recovery report: checks the plan's Week 2 acceptance criteria against the CSVs written by `run_parameter_recovery` / `run_model_recovery`."""
 
 import glob
 import os
@@ -23,10 +16,7 @@ CROSSTALK_THRESHOLD = 0.3        # |corr(error_i, error_j)| above this is flagge
 
 
 def model_recovery_summary(df: pd.DataFrame, narrow_margin: float = 10.0) -> Dict[str, object]:
-    """
-    Confusion P(fit | true), inversion P(true | fit), per-mechanism recovery against the 85% criterion and the
-    share of datasets won by less than `narrow_margin` BIC.
-    """
+    """Confusion P(fit | true), inversion P(true | fit), per-mechanism recovery against the 85% criterion and the share of datasets won by less than `narrow_margin` BIC."""
     counts = pd.crosstab(df["true_model"], df["winning_model"]).reindex(index=MODELS, columns=MODELS, fill_value=0)
     confusion = counts.div(counts.sum(axis=1).replace(0, np.nan), axis=0)
     inversion = counts.div(counts.sum(axis=0).replace(0, np.nan), axis=1)
@@ -48,11 +38,7 @@ EFFECT_PARAM = {"M1": "true_z", "M2": "true_v_b", "M3": "true_b_max"}
 
 
 def recovery_by_effect_size(df: pd.DataFrame, n_bins: int = 3) -> pd.DataFrame:
-    """
-    Model-recovery rate of each mechanism by tercile of the size of its own prior effect (|z|, |v_b| or b_max):
-    weakly biased datasets cannot be told apart from an unbiased model, so low recovery there is an
-    identifiability limit of the design rather than a fitter failure. Also gives the mean BIC margin.
-    """
+    """Model-recovery rate of each mechanism by tercile of the size of its own prior effect (|z|, |v_b| or b_max): weakly biased datasets cannot be told apart from an unbiased model, so low recovery there is an identifiability limit of the design rather than a fitter failure."""
     rows = []
     for m, col in EFFECT_PARAM.items():
         sub = df[df["true_model"] == m]

@@ -1,14 +1,4 @@
-"""
-Model recovery for the Week 3 EMPIRICAL model class (contrast exponent, trial variabilities and a
-neutral side bias all free) on a realistic design: the trial covariates (contrast, block prior,
-previous choice) are replayed from a real mouse. Parth's `run_model_recovery` validates the
-plain 5-parameter models at N = 1000; this checks that M1 / M2 / M3 stay distinguishable once the
-nuisance parameters that real data need are free, at realistic trial counts.
-
-    python scripts/validate_empirical_recovery.py --n-datasets 6 --n-trials 6000 --n-jobs 18
-
-Writes results/recovery/empirical_model_recovery.csv and prints the confusion matrix.
-"""
+"""Model recovery for the Week 3 EMPIRICAL model class (contrast exponent, trial variabilities and a neutral side bias all free) on a realistic design: the trial covariates (contrast, block prior, previous choice) are replayed from a real mouse."""
 import argparse
 import os
 import sys

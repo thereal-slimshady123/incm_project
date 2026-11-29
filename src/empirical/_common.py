@@ -1,10 +1,4 @@
-"""
-Shared helpers for the Track B empirical-analysis tools.
-
-All tools accept any DataFrame that follows the Section 3.1 Trial DataFrame schema (empirical IBL
-data, Track A simulator output or the synthetic mock generator) and only require the columns
-they actually use.
-"""
+"""Shared helpers for the Track B empirical-analysis tools."""
 
 from typing import Iterable, Tuple
 

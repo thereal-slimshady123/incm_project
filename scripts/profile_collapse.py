@@ -1,15 +1,4 @@
-"""
-Profile likelihood of the collapse latency lam (C2 diagnostic).
-
-If a Weibull fit ends at 'no collapse' (lam at its ceiling) it is natural to ask whether the data really prefer a fixed bound or
-whether Nelder-Mead simply missed a collapsing optimum. Here lam is FIXED at each value of a grid (gamma and all other parameters
-free, warm-started from the same mouse's fixed-bound fit) and the model is refitted; the resulting NLL profile over lam, with the
-fixed-bound NLL as reference, shows how much worse every degree of collapse is (or how much better).
-
-    python scripts/profile_collapse.py --mice NYU-09 KS019 --rt-max 5.0 --n-jobs 12     # ~20 min
-
-Writes results/c2/c2_collapse_profile_<rt_max>.csv (columns: subject_id, lam, nll, bic, gamma, a, dnll_vs_fixed).
-"""
+"""Profile likelihood of the collapse latency lam (C2 diagnostic)."""
 import argparse
 import os
 import sys

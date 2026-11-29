@@ -1,10 +1,4 @@
-"""
-Drift Diffusion Model Parameter Fitting Engine via Quantile Maximum Probability (QMP).
-
-Uses SciPy Nelder-Mead simplex optimization with Common Random Numbers (CRN)
-for smooth variance-reduced objective surfaces.
-Adheres strictly to Section 3.2 Model API specification.
-"""
+"""Drift Diffusion Model Parameter Fitting Engine via Quantile Maximum Probability (QMP)."""
 
 from typing import Dict, List, Tuple, Any, Optional, Sequence
 import numpy as np
@@ -86,9 +80,7 @@ DEFAULT_TAU_B_GRID = (0.15, 0.35, 0.8)
 
 
 class DDMFitter:
-    """
-    QMP Fitting harness for Drift Diffusion Models.
-    """
+    """QMP Fitting harness for Drift Diffusion Models."""
 
     def __init__(
         self,
@@ -205,9 +197,7 @@ class DDMFitter:
         self.simulator = DDMSimulator(dt=dt, t_max=t_max)
 
     def _determine_param_names(self) -> List[str]:
-        """
-        Select active parameter names for this model architecture.
-        """
+        """Select active parameter names for this model architecture."""
         names = ["a", "t0", "k"]
         if self.fit_beta:
             names.append("beta")
@@ -263,9 +253,7 @@ class DDMFitter:
         return np.clip(x, bounds[:, 0], bounds[:, 1])
 
     def _compute_penalty(self, x: np.ndarray) -> float:
-        """
-        Quadratic penalty for parameters outside physiological bounds.
-        """
+        """Quadratic penalty for parameters outside physiological bounds."""
         penalty = 0.0
         for p, val in zip(self.param_names, x):
             low, high = self.bounds_map[p]
@@ -339,12 +327,7 @@ class DDMFitter:
         return QMPDataset(trials_df, group_cols=group_cols, window=self.rt_window, **qmp_kwargs)
 
     def score(self, trials_df: pd.DataFrame, params: Dict[str, float], n_sim_per_cond: int, seed: int) -> Dict[str, float]:
-        """
-        NLL / BIC of FIXED parameters (no optimisation), with `n_sim_per_cond` simulations from `seed`.
-
-        Used to re-score finished fits: scoring every replicate of every model of a mouse with the SAME seed
-        gives common random numbers across models, so the Monte-Carlo part of a model difference cancels.
-        """
+        """NLL / BIC of FIXED parameters (no optimisation), with `n_sim_per_cond` simulations from `seed`."""
         qmp_data = self._dataset(trials_df)
         x = self._clip_to_bounds(self._pack_params(params))
         template = self._simulation_template(qmp_data, n_sim_per_cond)
@@ -363,40 +346,7 @@ class DDMFitter:
         n_screen: int = 24,
         n_starts: int = 2,
     ) -> Dict[str, Any]:
-        """
-        Fit model parameters to empirical/target dataset via QMP Nelder-Mead.
-
-        Search: the initial guess plus n_screen Latin-hypercube points are each
-        evaluated once; Nelder-Mead runs from the n_starts best; the winner is then
-        polished with n_restarts fresh-simplex restarts.
-
-        Parameters
-        ----------
-        trials_df : pd.DataFrame
-            Target trials DataFrame conforming to Section 3.1 contract.
-        init_params : dict or list of dict, optional
-            Initial parameter guess; a list gives several guesses, all screened with the Latin-hypercube
-            points (used to warm-start Weibull fits from the fixed-bound solution).
-        maxiter : int
-            Maximum iterations for each Nelder-Mead run.
-        tol : float
-            Convergence tolerance on the total NLL (BIC differences below ~1 are not
-            meaningful, and a simulated likelihood is not smoother than that).
-        xatol : float
-            Convergence tolerance on parameter values.
-        n_restarts : int
-            Polishing restarts from the best point with a fresh simplex.
-        n_screen : int
-            Latin-hypercube screening points (0 disables multi-start).
-        n_starts : int
-            Number of best screened points to run Nelder-Mead from.
-
-        Returns
-        -------
-        dict
-            Results dictionary conforming to Section 3.2 Model API:
-            {'params': dict, 'nll': float, 'bic': float, 'aic': float, 'success': bool, 'nit': int}
-        """
+        """Fit model parameters to empirical/target dataset via QMP Nelder-Mead."""
         qmp_data = self._dataset(trials_df)
         n_total = float(qmp_data.total_trials)
         template = self._simulation_template(qmp_data, self.n_sim_per_cond)
@@ -499,20 +449,7 @@ def fit_ddm(
     fit_lapse: bool = False,
     fit_guess: bool = False,
 ) -> Dict[str, Any]:
-    """
-    Standard top-level functional API adhering to Section 3.2 Model API specification.
-
-    For M3, tau_b is profiled over tau_b_grid (one fit per value, b_max free) and the
-    best final NLL is kept; tau_b still counts as a parameter in BIC/AIC. Pass
-    tau_b_grid=None to fit tau_b freely.
-
-    For real data pass `t_max` equal to the RT cutoff of the data (2.5 or 5.0 s; the default
-    2.5 s cannot simulate the 5.0 s set), and `fit_beta=True, fit_variability=True,
-    bias_type='drift'`.
-    `bound_type` is 'fixed' or 'weibull' ('collapsing' is accepted as an alias).
-    `rt_window=(0.1, cutoff)` switches to the truncation-aware likelihood used for C2 (default None = C1).
-    `init_params` may be one dict or a list of dicts (several warm starts).
-    """
+    """Standard top-level functional API adhering to Section 3.2 Model API specification."""
     base_fixed = dict(fixed_params or {})
 
     def make_fitter(fixed_params=None, n_extra_params=0):
@@ -576,13 +513,7 @@ def score_ddm(
     param_bounds: Optional[Dict[str, Tuple[float, float]]] = None,
     **_ignored,
 ) -> Dict[str, float]:
-    """
-    Re-score FIXED parameters (e.g. a finished fit) with the same likelihood configuration as `fit_ddm`.
-
-    Takes the same configuration keywords as `fit_ddm` (search-only keywords such as n_screen are ignored), so
-    a fit's overrides can be passed straight through. M3 counts tau_b as a parameter, as in `fit_ddm`.
-    Scoring all models of one mouse with the same `seed` uses common random numbers across models.
-    """
+    """Re-score FIXED parameters (e.g. a finished fit) with the same likelihood configuration as `fit_ddm`."""
     m3 = model_type.upper() == "M3"
     fitter = DDMFitter(
         model_type=model_type, bound_type=bound_type, fit_history=fit_history, n_sim_per_cond=n_sim_per_cond,
